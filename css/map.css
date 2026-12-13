@@ -10,7 +10,7 @@
   min-height: 200px;
   overflow: hidden;
   border-radius: var(--radius-lg);
-  background: var(--ocean-2);
+  background: var(--ocean); /* the sea fills the whole frame: a flat map, no globe outline */
   border: 1px solid var(--border);
 }
 
@@ -69,7 +69,7 @@
   fill: color-mix(in srgb, var(--m-correct) 42%, var(--land));
 }
 .country.is-missed {
-  fill: var(--m-missed);
+  fill: color-mix(in srgb, var(--m-missed) 78%, var(--land));
 }
 .country.is-target {
   fill: var(--m-target);

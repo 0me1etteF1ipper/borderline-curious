@@ -40,7 +40,8 @@ python3 tools/shot.py --nav "http://localhost:8000/#/play/flags?region=europe" -
   via `VIEWS` in js/main.js and the registry. Check installability with
   `tools/shot.py --nav http://localhost:8000/ --wait 2000 --cdp Page.getInstallabilityErrors`.
 - Grow the Map data: `python3 -I tools/build_pairs.py --report` rebuilds `data/pairs.json` (every nameable border
-  pair and coastline-by-ocean) from `data/world.topo.json` + `data/countries.json`; re-run it after a data rebuild.
+  pair, coastline-by-ocean, and each country's outlying parts) from `data/world.topo.json` + `data/countries.json`;
+  re-run it after a data rebuild or a change to the island rules in tools/build_shapes.py.
 - Silhouettes: `python3 -I tools/build_shapes.py --fetch <new_empty_dir>`, then `--build <raw_dir> . [--report]`
   rebuilds `data/shapes.json` from Natural Earth 1:10m (Mercator, island rules in `SHAPE_RULES`). After changing the
   rules, look at every country: render all of them on one page from `data/shapes.json` and check the screenshot.
@@ -60,7 +61,7 @@ manifest.webmanifest     installable app (PWA) manifest; sw.js service worker (o
 css/base.css             design tokens (dark + light), reset, top bar           [core]
 css/components.css       buttons, cards, chips, segmented, modal, toast, hues   [core]
 css/map.css              WorldMap styles + country state classes                [core]
-css/quiz.css             HUD, stage, answer input, .choices, .prompt-card, results [core]
+css/quiz.css             HUD, stage, answer input, .prompt-card, results [core]
 css/home.css             home dashboard                                          [core]
 css/modes/<engine>.css   one file per quiz engine                                [feature owner]
 css/views/<view>.css     atlas.css, progress.css                                 [feature owner]
@@ -92,7 +93,7 @@ Small helpers belong inside your own module.
   `icon('flag', { size: 18 })` from `js/core/icons.js` (see `ICON_NAMES`; add none, reuse what exists).
 - Styling: **only CSS custom properties from `css/base.css`** (`--surface`, `--text`, `--accent`, `--good`,
   `--bad`, `--gold`, `--m-correct` …) so dark and light themes both work. Reuse `.btn .btn-primary|secondary|ghost|gold`,
-  `.card`, `.chip`, `.badge`, `.segmented`, `.choices/.choice`, `.prompt-card`, `.reveal-card`, `.answer-field`,
+  `.card`, `.chip`, `.badge`, `.segmented`, `.prompt-card`, `.reveal-card`, `.answer-field`,
   `.answer-input`, `.answer-feedback`, `.flag-xs|sm|md|lg`, `.hud-icon` + `.hue-*`, `.empty-state`, `.legend`.
   Prefix feature classes with the feature name (`.prompt-…`, `.atlas-…`) to avoid collisions.
 - **Look: calm and simple, like Chrome's own UI** (the user asked for this on 2026-12-13). Dark background `#1f2021`,
@@ -108,7 +109,9 @@ Small helpers belong inside your own module.
 - Unfinished modes: registry entries with `status: 'soon'` show "Coming soon" and their route is guarded;
   `FEATURES.atlas` in `js/quiz/registry.js` gates the Atlas. When an engine ships, remove its `status` (and flip
   `FEATURES.atlas` to `true` when the Atlas ships).
-- Keyboard-first: Enter submits, `1`–`4` pick choices, Esc pauses (the session handles Esc), focus stays in the input.
+- **Answers are always typed: no multiple choice in any mode** (the user decided this on 2026-12-13). Clicking the
+  map stays where clicking is the point (Find on the Map, Mystery).
+- Keyboard-first: Enter submits, Esc pauses (the session handles Esc), focus stays in the input.
 - Accessibility: real `<button>`s, `aria-label` on icon-only buttons, `aria-live` for feedback text.
 - Copy tone: short, encouraging, learning-oriented. Never mock the player.
 
@@ -151,6 +154,11 @@ territoryTooltip(f), onClick(c, e), onTerritoryClick(f, e), onBackgroundClick([l
 blank })` — `blank: true` hides the whole base map: countries appear only once they get a state, and lines come from
 `addPath(geometry, {cls})` (any GeoJSON line, e.g. `pairGeometry(pair)`; Points become a fixed-size dot), `clearPaths()`.
 
+- **Every map is a flat Mercator map** (the user asked for this on 2026-12-13): no grid (`graticule` defaults to
+  false), the sea (`--ocean`) fills the whole frame, shapes match the Shapes silhouettes. `projection: 'natural'`
+  (Natural Earth) still exists but nothing uses it. `setShape(id, geometry|null)` draws one country with another
+  geometry on that map only (Grow the Map leaves far islands out).
+
 - States (one per country; CSS `is-<state>`): `correct found neighbor missed target active selected hint dim`.
   `setState(id, s|null)`, `setStates({id: s})`, `getState(id)`, `clearStates()`. Heat/mastery colours:
   `setFill(id, css)`, `clearFills()`. `setInPlay(ids|null)` dims the others and makes them non-clickable
@@ -170,7 +178,7 @@ export default {
 };
 ```
 
-- `config` = `{ region, mode ('type'|'choice'|'click'), count (number|'all'), ids (explicit country ids|null),
+- `config` = `{ region, mode ('type'|'click'), count (number|'all'), ids (explicit country ids|null),
   timed, timeLimit (seconds|null), skill, seed, daily, variant }`. Use `mulberry32(config.seed)` from
   `js/core/rng.js` for shuffles (`shuffle(arr, rand)`, `sample`, `pick`). `dailyRng(salt)` for daily content.
 - `session.begin({ total, timeLimit, onTimeUp, showCombo, showScore })` once, at the start.
@@ -205,19 +213,18 @@ Use `history.replaceState(null, '', '#/atlas/FRA')` to update the URL without re
 
 **prompt engine** (`js/quizzes/prompt.js`, `css/modes/prompt.css`). One engine, variants via `config.variant`:
 - `flag`: a big flag (`.flag-lg`) → name the country. `capital`: "What is the capital of X?" with a flag-sm →
-  answer the capital (type: `geo.capitalMatcher.match(text, new Set([id]))`; choice: 4 capitals); the reveal shows
+  answer the capital (`geo.capitalMatcher.match(text, new Set([id]))`); the reveal shows
   `capitalNote` and a small WorldMap with `addMarker(capitalPos, {cls:'capital', label})`. `shape`: the country
   silhouette as it looks on a flat (Mercator) map, from `loadShapes()` (tools/build_shapes.py), one flat hue fill
   → name it. Shape, daily and review quizzes wait for the file; if it can't load, Shapes says so (Try again) and the
   others skip shape questions.
   `mapid`: a persistent WorldMap with the target in state `target`, `zoomToCountry(id, {context: 3})` → name it.
   `mixed` (daily challenge, `config.daily`): 10 questions from `dailyRng('daily')` over the world, cycling
-  flag/capital/mapid/shape, choice mode. `review`: questions from `store.dueItems` + `store.weakItems` across
+  flag/capital/mapid/shape. `review`: questions from `store.dueItems` + `store.weakItems` across
   skills (skill→variant: map→mapid, flag→flag, capital→capital, shape→shape), capped at 15. With `config.ids`, use
   those ids with each id's weakest skill. If fewer than 5, top up with unseen countries from the region.
 - Pool: `config.ids` or `countriesIn(region)`; length `count` ('all' = whole pool); seeded order.
-- Choice mode: 4 options, distractors from the same subregion, then continent, then anywhere. Keys `1`–`4`.
-  Type mode: Enter submits; forgive 1 typo for answers ≥ 6 letters (`editDistance` ≤ 1) and say so; a Skip button
+- Typed answers only: Enter submits; forgive 1 typo for answers ≥ 6 letters (`editDistance` ≤ 1) and say so; a Skip button
   counts as wrong. Match countries against **all** countries so wrong-but-real answers are named in feedback.
 - After each answer: a `.reveal-card` (✓/✗, the correct answer, one learning fact such as capital, continent or
   neighbours). Auto-advance ~1.1 s after correct; after wrong, wait for Enter/Next so they can study. Progress dots.
@@ -276,8 +283,12 @@ Use `history.replaceState(null, '', '#/atlas/FRA')` to update the URL without re
 - **chain** "Grow the Map" (blank map): every answer is a PAIR, two neighbours ("France Germany") or a country and
   a water ("Spain Atlantic"; seas such as "Mediterranean" count as their ocean); it draws that border or coastline.
   After the first pair, each pair must touch the map (oceans are how you cross the sea); a country fills in when all
-  its pairs are named. Data: `loadPairs()` → `{ waters, waterById, waterMatcher, pairs, byKey }` and
-  `pairGeometry(pair)` in js/core/data.js, from data/pairs.json (tools/build_pairs.py).
+  its pairs are named. Data: `loadPairs()` → `{ waters, waterById, waterMatcher, pairs, byKey, far }` and
+  `pairGeometry(pair, skipArcs?)` in js/core/data.js, from data/pairs.json (tools/build_pairs.py). In a region quiz,
+  outlying parts (`far`: not chained to the main landmass by the silhouette rules) outside the region's view are
+  neither drawn nor filled (no Canaries or French Guiana in Europe; Alaska stays in North America), and a pair with
+  nothing left in view (Russia + Pacific in Europe) is not in the quiz. Typing accepts "Chad Niger" at once and
+  carries on into "Chad Nigeria", like answer-input.js.
 - **lists** + `js/quiz/lists-catalog.js` + `#/community`: 50+ community-style lists (landlocked, islands, letters,
   rankings, languages, euro, EU/NATO/G7/G20/ASEAN) and the "first two letters" speed game (`#/play/list?list=<key>`).
 - **create / userquiz / social** (`#/create`, `#/quiz/:id`, `#/quiz/s.<base64url>` share links, `#/quiz/builtin:<id>`,

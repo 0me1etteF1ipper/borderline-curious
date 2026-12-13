@@ -17,6 +17,10 @@ Coastline = arcs used by one shape only. Every coastline vertex is sorted into a
 below (lon/lat, planar point-in-polygon; order: Caspian, Southern, Arctic, Indian, Pacific, else Atlantic).
 Lake shores (holes in the merged land shape) are not coasts, except the Caspian Sea. Small far-away islands
 (less than 4% of the main landmass and more than 2500 km from it: Hawaii, Réunion…) are left out.
+
+  far:    [country, geometry index, polygon index, [lon, lat]]   a country's outlying parts: polygons not chained to
+          its main landmass by the silhouette rules of tools/build_shapes.py (the Canaries, the Azores, French Guiana,
+          Alaska). Grow the Map hides one when it lies outside the quiz region's view.
 """
 import json
 import math
@@ -24,6 +28,8 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_shapes  # noqa: E402  (same island rules as the silhouettes)
 
 WATERS = [
     {'id': 'ATL', 'name': 'Atlantic Ocean', 'short': 'Atlantic', 'label': [-38, 28], 'labels': {'africa': [-17, 2], 'asia': [32, 34], 'europe': [-15, 46], 'north-america': [-60, 30], 'south-america': [-38, -25]},
@@ -205,6 +211,26 @@ def main():
             if area >= KEEP_AREA * main_area or near:
                 kept.add(key)
 
+    # Outlying parts: polygons the silhouette rules don't chain to the main landmass (no silhouette-only drops).
+    far = []
+    for gid, ps in polys.items():
+        if gid not in countries or len(ps) < 2:
+            continue
+        parts = []
+        for _area, _cen, key, _pts in ps:
+            g = topo['objects']['countries']['geometries'][key[0]]
+            ring = build_shapes.unwrap(ring_points(polygons_of(g)[key[1]][0]))
+            lons = [q[0] for q in ring]
+            lats = [q[1] for q in ring]
+            parts.append({'key': key, 'outer': ring, 'km2': build_shapes.approx_km2(ring),
+                          'center': (((sum(lons) / len(lons)) + 180) % 360 - 180, sum(lats) / len(lats)),
+                          'coarse': build_shapes.coarse(ring), 'bbox': (min(lons), min(lats), max(lons), max(lats))})
+        _main, chained = build_shapes.select(gid, parts, drops=False)
+        keep = {p['key'] for p in chained}
+        for p in parts:
+            if p['key'] not in keep:
+                far.append([gid, p['key'][0], p['key'][1], [round(p['center'][0], 2), round(p['center'][1], 2)]])
+
     is_country = lambda i: i in countries
     shared = {}
     coast_arcs = {}
@@ -316,12 +342,13 @@ def main():
         'touch': touch,
         'coast': [[c, w, sorted(r)] for (c, w), r in sorted(coast.items())],
         'dot': dots,
+        'far': sorted(far),
     }
     path = os.path.join(ROOT, 'data', 'pairs.json')
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
     print(f'pairs.json: {len(land)} land borders, {len(touch)} touch points, {len(out["coast"])} coasts, '
-          f'{len(dots)} dots, {os.path.getsize(path) // 1024} KB')
+          f'{len(dots)} dots, {len(far)} outlying parts, {os.path.getsize(path) // 1024} KB')
     if report:
         by_country = {}
         for (c, w), km in sorted(lengths.items()):
@@ -330,6 +357,11 @@ def main():
             print(f'  {c} {countries[c]["name"]}: ' + ', '.join(by_country[c]))
         for n in notes:
             print('  NOTE', n)
+        by = {}
+        for cid, _gi, _pi, cen in far:
+            by.setdefault(cid, []).append(cen)
+        for cid in sorted(by):
+            print(f'  FAR {cid} {countries[cid]["name"]}: {len(by[cid])} part(s), e.g. {by[cid][:3]}')
 
 
 if __name__ == '__main__':

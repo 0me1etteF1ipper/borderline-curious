@@ -33,21 +33,21 @@
   --halo: rgba(31, 32, 33, 0.88);
 
   /* map */
-  --ocean: #191a1b;
-  --ocean-2: #161718;
+  --ocean: #1a2531;
+  --ocean-2: #1a2531;
   --graticule: rgba(227, 227, 227, 0.035);
-  --land: #3c3e41;
-  --land-hover: #55585c;
-  --land-stroke: #191a1b;
-  --land-out: #2a2b2d;
-  --territory: #2f3032;
+  --land: #45484d;
+  --land-hover: #5a5e64;
+  --land-stroke: #2a2d31;
+  --land-out: #2a2d31;
+  --territory: #33363a;
   --dot-ring: rgba(227, 227, 227, 0.5);
   --m-correct: #81c995;
   --m-missed: #f28b82;
   --m-target: #fdd663;
   --m-active: #a8c7fa;
   --m-hint: #fcad70;
-  --m-dim: #262729;
+  --m-dim: #2a2d31;
 
   --radius-sm: 10px;
   --radius: 14px;
@@ -86,14 +86,14 @@
   --shadow-2: 0 2px 6px 2px rgba(60, 64, 67, 0.15), 0 1px 2px rgba(60, 64, 67, 0.3);
   --halo: rgba(255, 255, 255, 0.9);
 
-  --ocean: #e3ebf5;
-  --ocean-2: #edf2f8;
+  --ocean: #d3e3f4;
+  --ocean-2: #d3e3f4;
   --graticule: rgba(60, 64, 67, 0.06);
-  --land: #ffffff;
+  --land: #fafbfc;
   --land-hover: #e8eaed;
-  --land-stroke: #b8c2cf;
-  --land-out: #f1f3f4;
-  --territory: #eceef0;
+  --land-stroke: #b5bec9;
+  --land-out: #eef0f2;
+  --territory: #e9ecef;
   --dot-ring: rgba(31, 31, 31, 0.5);
   --m-correct: #34a853;
   --m-missed: #ea4335;
@@ -644,8 +644,7 @@ pre.code {
   .hud,
   .btn,
   .chip,
-  .seg,
-  .choice {
+  .seg {
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;

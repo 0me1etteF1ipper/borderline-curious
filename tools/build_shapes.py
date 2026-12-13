@@ -318,10 +318,12 @@ def parts_of(rings):
     return parts
 
 
-def select(cid, parts):
-    """The parts that make up the recognisable silhouette."""
+def select(cid, parts, drops=True):
+    """The parts that make up the recognisable silhouette: the main landmass plus every part chained to it by gaps of
+    at most the country's limit. drops=False skips the silhouette-only drop rules (tools/build_pairs.py uses this to
+    find a country's outlying parts on the map, where Alaska and Svalbard belong)."""
     rules = SHAPE_RULES.get(cid, {})
-    drop = rules.get("drop")
+    drop = rules.get("drop") if drops else None
     if drop:
         parts = [p for p in parts if not drop(*p["center"])]
     main = max(parts, key=lambda p: p["km2"])

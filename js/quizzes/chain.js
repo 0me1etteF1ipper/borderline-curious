@@ -1,3 +1,4 @@
+/* global topojson */
 /**
  * Engine: Grow the Map (chain). Build a map from nothing by naming border PAIRS on a blank canvas.
  *
@@ -12,20 +13,23 @@
  * When all of a country's pairs are named it is complete: filled ('found'), labelled and pulsed.
  *
  * Pool: config.ids or the region. Quiz pairs = land/touch pairs with both countries in the pool + coast/dot pairs of
- * pool countries; total = number of quiz pairs. Score = pairs named. Give up / time up draw the remaining pairs
+ * pool countries; total = number of quiz pairs. The map is the flat Mercator map (like the Shapes silhouettes). In a
+ * region quiz, a country's outlying parts outside the region's view (P.far: the Canaries and Azores in Europe, French
+ * Guiana) are neither drawn nor filled, and a pair with nothing left to draw in view (Russia + Pacific in Europe) is
+ * not part of the quiz. Score = pairs named. Give up / time up draw the remaining pairs
  * dashed, fill incomplete countries as missed, then finish.
  *
  * Typing (one box): the two names in any order with or without a separator ("France, Germany", "france-germany",
  * "francegermany", "UK Ireland"); the parser tries explicit separators, then word splits, then character splits, and
- * prefers a new pair touching your map. Auto-accept as soon as one new pair is named, except when the last name could
- * still grow into another valid pair ("Chad Niger" vs "Chad Nigeria"): then Enter, a space or a short pause accepts,
- * like the "UK vs Ukraine" wait in js/quiz/answer-input.js (whose absorb-the-rest-of-the-name logic is mirrored here).
+ * prefers a new pair touching your map. Auto-accept as soon as one new pair is named, even when the last name could
+ * still grow into another valid pair ("Chad Niger" counts at once); typing on carries over, so "…ia" then counts
+ * "Chad Nigeria" too, like "UK" / "Ukraine" in js/quiz/answer-input.js (whose absorb logic is mirrored here).
  * Enter also forgives one small typo per name. Two-step entry: Enter on a single name that is on your map makes it an
  * anchor chip ("France +"); the next name completes the pair. Backspace in the empty box or a tap removes it.
  */
 import { h } from '../core/dom.js';
 import { icon } from '../core/icons.js';
-import { geo, REGIONS, countriesIn, flagUrl, loadPairs, mapOptionsForRegion, pairGeometry, regionOf } from '../core/data.js';
+import { geo, REGIONS, REGION_VIEWS, countriesIn, flagUrl, loadPairs, mapOptionsForRegion, pairGeometry, regionOf } from '../core/data.js';
 import { WorldMap } from '../map/worldmap.js';
 import { ANSWER_WAIT_MS, explainNonCountry } from '../quiz/answer-input.js';
 import { keysOf, norm } from '../core/match.js';
@@ -122,6 +126,34 @@ function play(stage, { quiz, config, session, P }) {
   const poolIds = new Set(pool.map((c) => c.id));
   const rand = mulberry32(config.seed);
 
+  /* ---------- outlying parts: in a region quiz, islands far from their country and outside the view are left out */
+  // Only the built-in region quizzes: a custom list (config.ids) may span regions whatever config.region says.
+  const view = !custom && config.region && config.region !== 'world' ? REGION_VIEWS[config.region]?.bbox || null : null;
+  /** Is [lon, lat] inside the region's view (grown by `margin` degrees)? Oceania's view runs past 180°. */
+  const inView = ([lon, lat], margin = 0) => {
+    const [[x0, y0], [x1, y1]] = view;
+    if (lon < x0 - margin) lon += 360;
+    return lon >= x0 - margin && lon <= x1 + margin && lat >= y0 - margin && lat <= y1 + margin;
+  };
+  const topoGeoms = geo.topo.objects.countries.geometries;
+  const polysOf = (g) => (g.type === 'Polygon' ? [g.arcs] : g.type === 'MultiPolygon' ? g.arcs : []);
+  const hiddenArcs = new Set();
+  const hiddenParts = new Map(); // country id → Set of 'geometry:polygon' keys left out of this map
+  if (view) {
+    for (const [id, gi, pi, centre] of P.far) {
+      if (!poolIds.has(id) || inView(centre)) continue;
+      for (const ring of polysOf(topoGeoms[gi])[pi] || []) for (const a of ring) hiddenArcs.add(a < 0 ? ~a : a);
+      if (!hiddenParts.has(id)) hiddenParts.set(id, new Set());
+      hiddenParts.get(id).add(`${gi}:${pi}`);
+    }
+  }
+  /** Does a pair's geometry reach into the view at all? */
+  const touchesView = (g) => {
+    if (!view || !g) return true;
+    if (g.type === 'Point') return inView(g.coordinates, 2);
+    return g.coordinates.some((line) => line.some((pt) => inView(pt, 2)));
+  };
+
   /* ---------- the pairs of this quiz */
   const all = new Map(); // canonical key → pair record (every pair in the world, for explanations)
   const quizPairs = [];
@@ -134,6 +166,13 @@ function play(stage, { quiz, config, session, P }) {
     const rec = { p, k: pk(a, b), a, b, kind: p.kind, coast, countries, inQuiz: countries.every((id) => poolIds.has(id)) };
     all.set(rec.k, rec);
     if (!rec.inQuiz) continue;
+    rec.geom = pairGeometry(p, hiddenArcs);
+    if (!rec.geom || !touchesView(rec.geom)) {
+      // Real, but nothing of it to draw in this region (Russia's Pacific coast in a Europe quiz).
+      rec.inQuiz = false;
+      rec.offView = true;
+      continue;
+    }
     quizPairs.push(rec);
     for (const n of [a, b]) {
       if (!pairsOf.has(n)) pairsOf.set(n, []);
@@ -294,6 +333,7 @@ function play(stage, { quiz, config, session, P }) {
   /* ---------- map */
   const map = new WorldMap(mapBox, {
     ...mapOptionsForRegion(config.region),
+    projection: 'mercator',
     blank: true,
     interactive: false,
     graticule: false,
@@ -306,6 +346,14 @@ function play(stage, { quiz, config, session, P }) {
     else map.focusRegion(config.region, { duration });
   };
   frameStart(0);
+  // Countries with hidden outlying parts fill without them.
+  for (const [id, parts] of hiddenParts) {
+    const keep = [];
+    topoGeoms.forEach((g, gi) => {
+      if (g.id === id) polysOf(g).forEach((poly, pi) => parts.has(`${gi}:${pi}`) || keep.push({ type: 'Polygon', arcs: poly }));
+    });
+    if (keep.length) map.setShape(id, topojson.merge(geo.topo, keep));
+  }
   map.zoom.on('zoom.chain', (e) => {
     if (e.sourceEvent) userMovedAt = performance.now();
   });
@@ -389,7 +437,10 @@ function play(stage, { quiz, config, session, P }) {
 
   /* ---------- typing: wait + absorb (mirrors js/quiz/answer-input.js) */
   let waitTimer = null;
-  let grace = null; // { m, id, typed }: the name just accepted, while its remainder may still be typed
+  // The name just accepted, while more of it may still be typed: { m, id, typed, prefix, longer }. `longer` = other
+  // nodes whose name starts the same and would make another pair with the same first name ("Niger" → Nigeria);
+  // `prefix` = the text before that name ("Chad "), so typing on into a longer one rebuilds the whole pair.
+  let grace = null;
   let graceTimer = null;
   const clearWait = () => {
     clearTimeout(waitTimer);
@@ -406,19 +457,36 @@ function play(stage, { quiz, config, session, P }) {
     grace = null;
     input.classList.remove('is-continuing');
   };
+  /** A longer name the accepted one is growing into ("Niger" + "ia" → Nigeria), or null. */
+  const longerOf = (combined) => (grace ? grace.longer.find((node) => {
+    const { m, id } = matcherOf(node);
+    return m.continuation(combined, id);
+  }) || null : null);
   const refreshGrace = () => {
     clearTimeout(graceTimer);
-    graceTimer = setTimeout(() => endGrace(true), GRACE_MS);
+    graceTimer = setTimeout(() => {
+      // A pause half-way into a longer name: put the whole pair back in the box so it can be finished.
+      const combined = grace ? grace.typed + input.value : '';
+      if (grace && input.value && !grace.m.continuation(combined, grace.id) && longerOf(combined)) {
+        const text = grace.prefix + combined;
+        endGrace(false);
+        input.value = text;
+      } else endGrace(true);
+    }, GRACE_MS);
   };
-  /** Clear the box; if the last name typed can still grow ("Czech" → "…Republic"), absorb the rest of it. */
-  function settle(cand, exact) {
+  /**
+   * Clear the box; if the last name typed can still grow ("Czech" → "…Republic"), absorb the rest of it. With
+   * `longer` (other nodes that name could grow into) and `prefix`, typing on into one of them makes that pair.
+   */
+  function settle(cand, exact, longer = [], prefix = null) {
     clearWait();
     endGrace(false);
     input.value = '';
     if (!exact || !cand) return;
     const { m, id } = matcherOf(cand.b.node);
-    if (m.canContinue(cand.rightText, id)) {
-      grace = { m, id, typed: cand.rightText };
+    const carry = prefix != null && !/\s$/.test(cand.rightText) ? longer : [];
+    if (carry.length || m.canContinue(cand.rightText, id)) {
+      grace = { m, id, typed: cand.rightText, prefix: prefix || '', longer: carry };
       refreshGrace();
     }
   }
@@ -427,6 +495,20 @@ function play(stage, { quiz, config, session, P }) {
     const { m, id, typed } = grace;
     const combined = typed + input.value;
     const state = m.continuation(combined, id);
+    const longer = state ? null : longerOf(combined);
+    if (longer) {
+      // "Chad Niger" + "ia": once it's a whole name, or on Enter, read the full pair ("Chad Nigeria") as usual.
+      const { m: lm, id: lid } = matcherOf(longer);
+      if (force || lm.continuation(combined, lid) === 'complete') {
+        const text = grace.prefix + combined;
+        endGrace(false);
+        input.value = text;
+        return false;
+      }
+      input.classList.add('is-continuing');
+      refreshGrace();
+      return true;
+    }
     if (!state) {
       // They moved on to the next pair: keep only what follows the longest complete name.
       const v = input.value;
@@ -487,6 +569,13 @@ function play(stage, { quiz, config, session, P }) {
       }
     });
     return cands.length ? { cands: cands.sort(byRank) } : null;
+  }
+
+  /** The text before the last name ("Chad " in "Chad Niger"), or null when the box doesn't end with it. */
+  function prefixOf(text, rightText) {
+    const s = text.trim();
+    const r = rightText.trim();
+    return r && s.endsWith(r) ? s.slice(0, s.length - r.length) : null;
   }
 
   /** Other names the last-typed text could still become that would form a pair with `ok(class)`. */
@@ -553,15 +642,10 @@ function play(stage, { quiz, config, session, P }) {
         } else waitThenCheck();
         return;
       }
-      if (!force) {
-        const others = stillGrowing(best, (cls) => cls === 'new' || cls === 'already');
-        if (others.length) {
-          say(['Press ', h('kbd', 'Enter'), ' or space for ', h('b', labelOf(best)), `, or keep typing for ${orNames(others)}`], 'is-info');
-          waitThenCheck();
-          return;
-        }
-      }
-      settle(best, true);
+      // Accept at once, even if the last name could still grow into another pair ("Chad Niger" / "Chad Nigeria"):
+      // typing on carries over into it. Enter means "this one", so nothing carries then.
+      const longer = force ? [] : stillGrowing(best, (cls) => cls === 'new' || cls === 'already');
+      settle(best, true, longer, best.tier >= 0 ? prefixOf(input.value, best.rightText) : null);
       accept(best, 'exact');
       return;
     }
@@ -685,7 +769,9 @@ function play(stage, { quiz, config, session, P }) {
         ? `${labelOf(cand)} is a real coast, but it doesn't touch your map yet. Grow toward it, or cross an ocean.`
         : `${labelOf(cand)} is a border, but it doesn't touch your map yet. Grow toward it, or cross an ocean.`;
     } else if (cls === 'outside') {
-      msg = outsideMsg(rec.countries.find((id) => !poolIds.has(id)));
+      msg = rec.offView
+        ? `${labelOf(cand)} is real, but it lies far outside ${regionLabel}, so it isn't part of this map.`
+        : outsideMsg(rec.countries.find((id) => !poolIds.has(id)));
     } else if (cls === 'waters') {
       msg = 'Two waters don\'t make a pair. Pair an ocean with a country on its coast.';
     } else {
@@ -755,7 +841,7 @@ function play(stage, { quiz, config, session, P }) {
 
     // Draw it.
     const kindCls = rec.coast ? `chain-kind-coast chain-ocean-${rec.b.slice(1)}` : 'chain-kind-land';
-    drawIn(map.addPath(pairGeometry(rec.p), { cls: `chain-line ${kindCls}` }), rec.countries);
+    drawIn(map.addPath(rec.geom, { cls: `chain-line ${kindCls}` }), rec.countries);
     for (const n of joined) {
       if (!isWater(n)) continue;
       const w = waterOf(n);
@@ -772,7 +858,8 @@ function play(stage, { quiz, config, session, P }) {
         complete.add(id);
         finished.push(id);
         map.setState(id, 'found');
-        map.addLabel(id, nameOf(id), { cls: 'chain-label' });
+        // Microstates show as a filled dot; their names would pile up on the neighbours' labels.
+        if (!map.base.byId.get(id)?.tiny) map.addLabel(id, nameOf(id), { cls: 'chain-label' });
         map.pulse(id, { cls: 'pulse-good' });
       }
     }
@@ -881,7 +968,7 @@ function play(stage, { quiz, config, session, P }) {
     }
     say([icon('lightbulb', { size: 16 }), ' ', msg], 'is-info');
     if (hintEl) hintEl.remove();
-    const el = map.addPath(pairGeometry(rec.p), { cls: 'chain-hint' });
+    const el = map.addPath(rec.geom, { cls: 'chain-hint' });
     hintEl = el;
     if (!isOn(known) && !isWater(known)) map.pulse(known, { cls: 'pulse-good' });
     later(() => {
@@ -974,7 +1061,7 @@ function play(stage, { quiz, config, session, P }) {
     const left = quizPairs.filter((r) => !named.has(r.k));
     for (const rec of left) {
       const kindCls = rec.coast ? `chain-kind-coast chain-ocean-${rec.b.slice(1)}` : 'chain-kind-land';
-      map.addPath(pairGeometry(rec.p), { cls: `chain-line ${kindCls} chain-missed` });
+      map.addPath(rec.geom, { cls: `chain-line ${kindCls} chain-missed` });
     }
     for (const w of watersInPlay) {
       if (!isOn(WATER + w.id)) map.addMarker(w.labels?.[config.region] || w.label, { cls: `chain-water chain-ocean-${w.id} is-missed`, r: 0, label: w.name });

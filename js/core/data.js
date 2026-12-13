@@ -115,6 +115,8 @@ const pairGeoms = new Map();
  *     kind 'coast' : a = country, b = water id: that country's coastline on that water
  *     kind 'dot'   : a coastal country with no drawable coast (Tuvalu): a point
  *   waterMatcher: a Matcher over water names, aliases and seas (ids 'ATL'…).
+ *   far: [[country id, geometry index, polygon index, [lon, lat]]] outlying parts (the Canaries, French Guiana, Alaska)
+ *        that aren't chained to the country's main landmass; Grow the Map hides those outside a region's view.
  * Use pairGeometry(pair) for the GeoJSON geometry to draw (MultiLineString, or Point for touch/dot).
  */
 export function loadPairs() {
@@ -140,6 +142,7 @@ export function loadPairs() {
           waterMatcher,
           pairs,
           byKey: new Map(pairs.map((p) => [p.key, p])),
+          far: raw.far || [],
         };
       })
       .catch((err) => {
@@ -176,18 +179,25 @@ export function loadShapes() {
   return shapesPromise;
 }
 
-/** GeoJSON geometry of a pair from loadPairs(): the border or coastline as a MultiLineString, or a Point. */
-export function pairGeometry(pair) {
-  if (pairGeoms.has(pair.key)) return pairGeoms.get(pair.key);
+/**
+ * GeoJSON geometry of a pair from loadPairs(): the border or coastline as a MultiLineString, or a Point.
+ * `skipArcs` (Set of arc indices) leaves those pieces out (hidden outlying islands); null when nothing is left.
+ */
+export function pairGeometry(pair, skipArcs = null) {
+  const skip = skipArcs && skipArcs.size ? skipArcs : null;
+  if (!skip && pairGeoms.has(pair.key)) return pairGeoms.get(pair.key);
   let g;
   if (pair.point) g = { type: 'Point', coordinates: pair.point };
-  else if (pair.arcs) g = topojson.feature(geo.topo, { type: 'MultiLineString', arcs: pair.arcs.map((i) => [i]) }).geometry;
-  else {
-    const lines = pair.ranges.map(([arc, i0, i1]) =>
+  else if (pair.arcs) {
+    const arcs = skip ? pair.arcs.filter((i) => !skip.has(i)) : pair.arcs;
+    g = arcs.length ? topojson.feature(geo.topo, { type: 'MultiLineString', arcs: arcs.map((i) => [i]) }).geometry : null;
+  } else {
+    const lines = pair.ranges.filter(([arc]) => !skip || !skip.has(arc)).map(([arc, i0, i1]) =>
       topojson.feature(geo.topo, { type: 'LineString', arcs: [arc] }).geometry.coordinates.slice(i0, i1 + 1));
-    g = { type: 'MultiLineString', coordinates: lines.filter((l) => l.length > 1) };
+    const coords = lines.filter((l) => l.length > 1);
+    g = coords.length || !skip ? { type: 'MultiLineString', coordinates: coords } : null;
   }
-  pairGeoms.set(pair.key, g);
+  if (!skip) pairGeoms.set(pair.key, g);
   return g;
 }
 

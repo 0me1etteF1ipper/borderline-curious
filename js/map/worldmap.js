@@ -1,11 +1,12 @@
 /* global d3 */
 /**
- * WorldMap — the shared interactive SVG map (d3-geo Natural Earth projection, d3-zoom).
+ * WorldMap — the shared interactive SVG map: a flat Mercator map (d3-geo), no grid, zoom and pan with d3-zoom.
  *
  *   const map = new WorldMap(container, {
  *     rotate: 0,                 // central meridian offset (use mapOptionsForRegion(region))
+ *     projection: 'mercator',    // the familiar flat map, like the Shapes silhouettes ('natural' = Natural Earth)
  *     interactive: true,         // hover styles + click callbacks
- *     zoomable: true, controls: true, graticule: true,
+ *     zoomable: true, controls: true, graticule: false,
  *     tooltip: (country) => 'text' | Node | null,          // hover label for countries
  *     territoryTooltip: (feature) => 'text' | null,       // hover label for territories (Greenland…)
  *     onClick: (country, event) => {},                    // click on an in-play country (or its dot)
@@ -25,6 +26,8 @@
  * Camera: focusRegion(key), focusBBox([[lonW,latS],[lonE,latN]]), zoomToCountry(id), fitIds(ids), resetZoom(), zoomBy(f)
  * Overlay: addMarker([lon,lat], {cls, r, label}), addLine(a, b, {cls}), addLabel(id, text), pulse(id|[lon,lat]), clearOverlay()
  * Lines: addPath(geometry, {cls}) draws any GeoJSON line (a border, a coastline) above the countries; clearPaths()
+ * Shapes: setShape(id, geometry|null) draws that country with another geometry on this map only (e.g. without far
+ *   islands); null restores the full country.
  * Feedback: flash(id, 'wrong'|'good', ms)
  * Always call map.destroy() when the view unmounts.
  */
@@ -38,11 +41,11 @@ const DOT_R = 3.4;
 const HIT_R = 8;
 const bases = new Map();
 
-/** Projected geometry is computed once per rotation and shared by every map instance. */
-function getBase(rotate = 0) {
-  const key = String(rotate);
+/** Projected geometry is computed once per projection + rotation and shared by every map instance. */
+function getBase(rotate = 0, kind = 'mercator') {
+  const key = `${kind}|${rotate}`;
   if (bases.has(key)) return bases.get(key);
-  const projection = d3.geoNaturalEarth1().rotate([rotate, 0]);
+  const projection = (kind === 'mercator' ? d3.geoMercator() : d3.geoNaturalEarth1()).rotate([rotate, 0]);
   const center = -rotate;
   const pts = [];
   for (let lat = -58; lat <= 84; lat += 2) pts.push([center - 179.99, lat], [center + 179.99, lat]);
@@ -103,12 +106,12 @@ function mainBoundsOf(feature, path, projection, cxy) {
 export class WorldMap {
   constructor(container, opts = {}) {
     this.opts = {
-      rotate: 0, interactive: true, zoomable: true, controls: true, graticule: true, borderless: false,
+      rotate: 0, projection: 'mercator', interactive: true, zoomable: true, controls: true, graticule: false, borderless: false,
       tooltip: null, tooltipAll: false, territoryTooltip: null, onClick: null, onTerritoryClick: null, onBackgroundClick: null, onHover: null,
       className: '', maxZoom: 50, blank: false, ...opts,
     };
     this.container = container;
-    this.base = getBase(this.opts.rotate);
+    this.base = getBase(this.opts.rotate, this.opts.projection);
     this.projection = this.base.projection;
     this.path = this.base.path;
     this.W = MAP_W;
@@ -499,6 +502,13 @@ export class WorldMap {
 
   clearPaths() {
     this.lines.selectAll('*').remove();
+  }
+
+  /** Draw country `id` with another GeoJSON geometry on this map only (e.g. leaving far islands out); null restores it. */
+  setShape(id, geometry) {
+    const el = this.paths.get(id);
+    if (!el) return;
+    el.setAttribute('d', (geometry && this.path(geometry)) || this.base.byId.get(id).d);
   }
 
   /** Expanding rings at a country (id) or point ([lon, lat]). Auto-removed. */
