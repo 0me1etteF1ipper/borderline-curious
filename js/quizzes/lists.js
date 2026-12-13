@@ -44,8 +44,9 @@ function frame(map, ids) {
 }
 
 /**
- * Lists only cover some countries, but typing "uk" on the NATO list must still wait in case it becomes "Ukraine",
- * and "niger" on the landlocked list in case it becomes "Nigeria". So ambiguity is judged against every country.
+ * Lists only cover some countries, but after "uk" is accepted on the NATO list, typing on to "Ukraine" must still
+ * be read as Ukraine (and told it isn't on the list), and a lone "niger" that isn't on a list must wait in case it
+ * becomes "Nigeria". So longer names and ambiguity are judged against every country.
  */
 function allCountriesMatcher() {
   const m = geo.countryMatcher;
@@ -193,8 +194,6 @@ function startNameAll(stage, { config, session }, list) {
     },
     onShared: (sharedIds, text) => say(h('span', `“${text.trim()}” could be ${orList(sharedIds)}. Add a little more.`), 'is-info'),
     onNote: (msg) => say(h('span', icon('info', { size: 16 }), ' ', msg), 'is-warn'),
-    onWaiting: (id, others) => say(h('span', 'Press ', h('kbd', 'Enter'), ' or space for ', h('b', geo.byId.get(id).name),
-      others.length ? `, or keep typing for ${orList(others)}` : ', or keep typing'), 'is-info'),
     onUnknown: (text, near) => {
       say(h('span', `“${text.trim()}” is not a country we know.`, near.length ? ` Did you mean ${orList(near)}?` : ' Check the spelling?'), 'is-bad');
       replay(input, 'shake');

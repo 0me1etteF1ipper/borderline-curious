@@ -96,7 +96,7 @@ Palestine, Kosovo and Taiwan.
 
 - **Forgiving typing.** Spaces, accents, capitals and "and/the/of" don't matter ("newzealand", "Bosnia
   Herzegovina"). Abbreviations work (UK, USA, DRC, UAE, S Korea), small typos are accepted with a gentle
-  correction, and "UK" waits a moment in case you meant Ukraine.
+  correction, and "UK" counts straight away. Keep typing to "Ukraine" and that counts too.
 - **Feedback, not just a score.** Misses explain themselves: the right answer, where it is, and one fact.
 - **Progress without the grind.** Personal bests for every quiz and region, a day streak, achievements and a
   year of activity. No XP and no stars. A better progression system is on the way.

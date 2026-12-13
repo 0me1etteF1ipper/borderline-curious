@@ -125,8 +125,6 @@ export default {
       },
       onShared: (ids, text) => say(h('span', `“${text.trim()}” could be ${orList(ids)}. Add a little more.`), 'is-info'),
       onNote: (msg) => say(h('span', icon('info', { size: 16 }), ' ', msg), 'is-warn'),
-      onWaiting: (id, others) => say(h('span', 'Press ', h('kbd', 'Enter'), ' or space for ', h('b', geo.byId.get(id).name),
-        others.length ? `, or keep typing for ${orList(others)}` : ', or keep typing'), 'is-info'),
       onUnknown: (text, near) => {
         say(h('span', `“${text.trim()}” is not a country we know.`, near.length ? ` Did you mean ${orList(near)}?` : ' Check the spelling?'), 'is-bad');
         input.classList.remove('shake');

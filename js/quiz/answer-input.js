@@ -3,11 +3,12 @@
  * Engines decide what to *say*; this module decides *when* an answer counts:
  *
  *  - Exact names (and the forgiving forms in js/core/match.js: "newzealand", "S Korea", "Bosnia Herzegovina",
- *    "Dem Rep Congo", UK, USA, DRC, UAE…) are accepted instantly, no Enter needed.
- *  - If the text could still grow into a *different* answer ("UK" → Ukraine, "Niger" → Nigeria), it waits:
- *    Enter, a space, or a short pause accepts it, and onWaiting() can name both options.
+ *    "Dem Rep Congo", UK, USA, DRC, UAE…) are accepted instantly, no Enter needed. That includes names that are
+ *    the start of a longer one: "UK" counts as the United Kingdom at once, "Niger" as Niger.
  *  - After an early accept ("Czech", "Saudi", "Bosnia", "United States"), the rest of the same name you keep typing
  *    ("…Republic", "…Arabia", "…and Herzegovina", "…of America") is quietly absorbed instead of piling up in the box.
+ *  - Likewise, if you keep typing into a longer name that starts the same way ("UK" + "raine", "Niger" + "ia",
+ *    "Dominica" + "n Republic"), what you type carries on from the accepted text, so Ukraine / Nigeria count too.
  *  - One name for two open answers ("Congo", "Korea") → onShared() so the engine can ask which one.
  *  - Enter on a near-miss spelling ("Columbia") → accepted as 'fuzzy' when exactly one country is clearly closest.
  *
@@ -19,7 +20,6 @@
  *   onAlready(id, text),           a pool answer that's already done (input cleared)
  *   onOutside(id, text),           a real country that isn't part of this round (input cleared)
  *   onShared(ids, text),           a name shared by several open answers (input kept so they can add detail)
- *   onWaiting(id, others, text),   exact answer that could still become one of `others`
  *   onNote(message, text),         Enter on a well-known non-country ("England", "Greenland", "Yugoslavia"):
  *                                  a one-line explanation (input cleared). Defaults to onUnknown.
  *   onUnknown(text, near),         Enter on something unrecognised; `near` = up to 3 "did you mean" ids
@@ -39,14 +39,15 @@ export function attachAnswerInput(input, opts) {
     onAlready: () => {},
     onOutside: () => {},
     onShared: () => {},
-    onWaiting: () => {},
     onUnknown: () => {},
     ...opts,
   };
   if (!o.onNote) o.onNote = (msg, text) => o.onUnknown(text);
   const m = o.matcher;
   let waitTimer = null;
-  let grace = null; // { id, typed } — the name just accepted, while its remainder may still be typed
+  // The name just accepted, while more of it may still be typed: { id, typed, longer }. `longer` = other answers
+  // whose name starts with what was accepted ("UK" → Ukraine), so typing on into them carries over.
+  let grace = null;
   let graceTimer = null;
 
   const clearWait = () => {
@@ -64,32 +65,57 @@ export function attachAnswerInput(input, opts) {
     grace = null;
     input.classList.remove('is-continuing');
   };
+  /** Part of a longer name that starts like the accepted one ("UK" + "rai" → Ukraine), or null. */
+  const longerOf = (combined) => grace?.longer.find((id) => m.continuation(combined, id)) || null;
   const refreshGrace = () => {
     clearTimeout(graceTimer);
-    graceTimer = setTimeout(() => endGrace(true), GRACE_MS);
+    graceTimer = setTimeout(() => {
+      // A pause mid-way through a longer name ("UK" + "rai"): put the whole text back so they can finish it.
+      const combined = grace ? grace.typed + input.value : '';
+      if (grace && input.value && !m.continuation(combined, grace.id) && longerOf(combined)) {
+        endGrace(false);
+        input.value = combined;
+      } else endGrace(true);
+    }, GRACE_MS);
   };
 
-  /** Clear the box; if `text` is the start of a longer name of `id`, absorb the rest as it's typed. */
-  function settle(id, text, exact) {
+  /**
+   * Clear the box. If `text` is the start of a longer name of `id` ("Czech"), absorb the rest as it's typed; with
+   * `carry`, typing on into a different, longer answer ("UK" → "Ukraine") continues from `text`.
+   */
+  function settle(id, text, exact, carry = false) {
     clearWait();
     endGrace(false);
     input.value = '';
-    if (exact && m.canContinue(text, id)) {
-      grace = { id, typed: text };
+    if (!exact) return;
+    const longer = carry && !/\s$/.test(text) ? m.extensions(text, o.pool, id) : [];
+    if (longer.length || m.canContinue(text, id)) {
+      grace = { id, typed: text, longer };
       refreshGrace();
     }
   }
 
-  function accept(id, how, text) {
-    settle(id, text, how === 'exact');
+  function accept(id, how, text, carry = false) {
+    settle(id, text, how === 'exact', carry);
     o.onAccept(id, { how, text });
   }
 
-  /** Is the box currently holding the rest of the name we just accepted? */
+  /** Is the box currently holding the rest of the name we just accepted (or of a longer one that starts the same)? */
   function absorb(force) {
     if (!grace) return false;
     const combined = grace.typed + input.value;
     const state = m.continuation(combined, grace.id);
+    if (!state && longerOf(combined)) {
+      // "UK" + "raine": once it's a whole name, or on Enter, judge the full text as a normal answer.
+      if (force || m.continuation(combined, longerOf(combined)) === 'complete') {
+        endGrace(false);
+        input.value = combined;
+        return false;
+      }
+      input.classList.add('is-continuing');
+      refreshGrace();
+      return true;
+    }
     if (!state) {
       // They've moved on to the next answer: keep only what follows the longest complete name
       // ("Vatican" + " CitySa" → "Sa", "Czech" + " RepS" → "S").
@@ -142,13 +168,9 @@ export function attachAnswerInput(input, opts) {
         } else waitThenCheck();
         return;
       }
-      const id = open[0];
-      if (!force && m.isAmbiguous(text, id, o.pool)) {
-        o.onWaiting(id, m.extensions(text, o.pool, id), text);
-        waitThenCheck();
-        return;
-      }
-      accept(id, 'exact', text);
+      // Accept at once, even when a longer answer starts the same way ("UK" / Ukraine): carry = keep listening
+      // in case they're typing that longer name. Enter means "this one", so nothing carries then.
+      accept(open[0], 'exact', text, !force);
       return;
     }
 

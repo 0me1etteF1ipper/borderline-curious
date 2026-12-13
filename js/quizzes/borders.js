@@ -368,8 +368,6 @@ export default {
       onOutside: (id) => rejectOutside(id),
       onShared: (ids, text) => say(h('span', `“${text.trim()}” could be ${orList(ids)}. Add a little more.`), 'is-info'),
       onNote: (msg) => say(h('span', icon('info', { size: 16 }), ' ', msg), 'is-warn'),
-      onWaiting: (id, others) => say(h('span', 'Press ', h('kbd', 'Enter'), ' or space for ', h('b', nameOf(id)),
-        others.length ? `, or keep typing for ${orList(others)}` : ', or keep typing'), 'is-info'),
       onUnknown: (text, near) => {
         const terr = territoryByName.get(norm(text));
         if (terr) {
