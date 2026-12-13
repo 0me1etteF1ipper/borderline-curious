@@ -27,10 +27,10 @@ import { backend, quizTarget, decodeShareCode, encodeShareCode, LIMITS, REPORT_R
 export const QUIZ_TYPES = {
   list: { label: 'Name them all', icon: 'keyboard', hue: 'teal', playId: 'identify', mode: 'type', blurb: 'Each country lights up on the map. Players type its name.' },
   find: { label: 'Find on the map', icon: 'crosshair', hue: 'blue', playId: 'find', mode: 'click', blurb: 'We name a country. Players click it on the map.' },
-  flags: { label: 'Flags', icon: 'flag', hue: 'rose', playId: 'flags', mode: null, blurb: 'A flag appears. Players name the country.' },
-  capitals: { label: 'Capitals', icon: 'landmark', hue: 'violet', playId: 'capitals', mode: null, blurb: 'Players name the capital of each country.' },
+  flags: { label: 'Flags', icon: 'flag', hue: 'rose', playId: 'flags', mode: 'type', blurb: 'A flag appears. Players name the country.' },
+  capitals: { label: 'Capitals', icon: 'landmark', hue: 'violet', playId: 'capitals', mode: 'type', blurb: 'Players name the capital of each country.' },
 };
-export const MODE_NAMES = { choice: 'Multiple choice', type: 'Typing', click: 'Click the map' };
+export const MODE_NAMES = { type: 'Typing', click: 'Click the map' }; // no multiple choice: answers are typed
 
 /** The region every id shares, or 'world'. Frames the map and sets which neighbours are clickable. */
 export function regionFor(ids) {
@@ -63,7 +63,7 @@ export function playHash(quiz) {
   p.set('ids', quiz.ids.join(','));
   p.set('region', regionFor(quiz.ids));
   p.set('n', 'all');
-  p.set('mode', t.mode || quiz.mode || 'choice');
+  p.set('mode', t.mode);
   if (quiz.timer && timerSupported(quiz.type)) {
     p.set('timed', '1');
     p.set('time', String(quiz.timer));
@@ -546,7 +546,7 @@ function quizBody(quiz, { shared, me, mapsOut, onDelete, onSave }) {
     h('div.uq-tags',
       h('span.chip.chip-strong', icon(t.icon, { size: 14 }), t.label),
       h('span.chip', icon('globe', { size: 14 }), countLabel(quiz.ids.length, 'country', 'countries')),
-      h('span.chip', icon(t.mode === 'type' || quiz.mode === 'type' ? 'keyboard' : t.mode === 'click' ? 'crosshair' : 'layers', { size: 14 }), MODE_NAMES[t.mode || quiz.mode || 'choice']),
+      h('span.chip', icon(t.mode === 'type' ? 'keyboard' : 'crosshair', { size: 14 }), MODE_NAMES[t.mode]),
       quiz.timer ? h('span.chip', icon('clock', { size: 14 }), timerSupported(quiz.type) ? `${fmtTime(quiz.timer * 1000)} timer` : 'Untimed for now') : null),
     h('p.uq-blurb.muted.small', t.blurb),
     h('div.uq-actions', actions),

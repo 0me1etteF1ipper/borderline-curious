@@ -6,7 +6,7 @@
  *   engine    module in js/quizzes/<engine>.js
  *   variant   engine-specific sub-type (prompt engine: 'flag' | 'capital' | 'shape' | 'mapid' | 'mixed' | 'review')
  *   skill     mastery skill this quiz trains ('map' | 'flag' | 'capital' | 'shape' | null)
- *   modes     answer modes offered: 'type' | 'choice' | 'click'
+ *   modes     answer modes offered: 'type' | 'click' (there is no multiple choice: answers are always typed)
  *   regions   whether a region can be chosen
  *   lengths   question-count options (null = engine decides / whole region)
  *   timer     { default: bool, seconds(poolSize, region) } or null when untimed
@@ -32,25 +32,25 @@ export const QUIZZES = [
   {
     id: 'identify', engine: 'prompt', variant: 'mapid', title: 'Name the Highlighted', short: 'Identify',
     tagline: 'A country lights up on the map. Can you name it?',
-    icon: 'target', hue: 'amber', skill: 'map', modes: ['choice', 'type'], regions: true, lengths: [10, 20, 'all'],
+    icon: 'target', hue: 'amber', skill: 'map', modes: ['type'], regions: true, lengths: [10, 20, 'all'],
     timer: null, tags: ['Location'],
   },
   {
     id: 'flags', engine: 'prompt', variant: 'flag', title: 'Flags', short: 'Flags',
     tagline: 'Which country flies this flag?',
-    icon: 'flag', hue: 'rose', skill: 'flag', modes: ['choice', 'type'], regions: true, lengths: [10, 20, 'all'],
+    icon: 'flag', hue: 'rose', skill: 'flag', modes: ['type'], regions: true, lengths: [10, 20, 'all'],
     timer: null, tags: ['Visual'],
   },
   {
     id: 'capitals', engine: 'prompt', variant: 'capital', title: 'Capitals', short: 'Capitals',
     tagline: 'Name the capital city, and see where it sits on the map.',
-    icon: 'landmark', hue: 'violet', skill: 'capital', modes: ['choice', 'type'], regions: true, lengths: [10, 20, 'all'],
+    icon: 'landmark', hue: 'violet', skill: 'capital', modes: ['type'], regions: true, lengths: [10, 20, 'all'],
     timer: null, tags: ['Cities'],
   },
   {
     id: 'shapes', engine: 'prompt', variant: 'shape', title: 'Silhouettes', short: 'Shapes',
     tagline: 'Recognise a country from its outline alone.',
-    icon: 'shapes', hue: 'lime', skill: 'shape', modes: ['choice', 'type'], regions: true, lengths: [10, 20, 'all'],
+    icon: 'shapes', hue: 'lime', skill: 'shape', modes: ['type'], regions: true, lengths: [10, 20, 'all'],
     timer: null, tags: ['Visual'],
   },
   {
@@ -86,12 +86,12 @@ export const SPECIAL_QUIZZES = [
   {
     id: 'daily', engine: 'prompt', variant: 'mixed', title: 'Daily Challenge', short: 'Daily',
     tagline: 'Ten mixed questions, the same for everyone today.',
-    icon: 'calendar', hue: 'gold', skill: null, modes: ['choice'], regions: false, lengths: null, timer: null,
+    icon: 'calendar', hue: 'gold', skill: null, modes: ['type'], regions: false, lengths: null, timer: null,
   },
   {
     id: 'review', engine: 'prompt', variant: 'review', title: 'Smart Review', short: 'Review',
     tagline: 'Spaced-repetition practice on the countries you are due to revise or keep missing.',
-    icon: 'graduation-cap', hue: 'teal', skill: null, modes: ['choice', 'type'], regions: true, lengths: null, timer: null,
+    icon: 'graduation-cap', hue: 'teal', skill: null, modes: ['type'], regions: true, lengths: null, timer: null,
   },
 ];
 
@@ -114,6 +114,7 @@ export const isPlayable = (id) => {
 /** Non-quiz screens that are still being built. Flip to true when they ship. */
 export const FEATURES = { atlas: true };
 
+// 'choice' is only kept to label personal bests saved before every quiz became typed.
 export const MODE_LABELS = { type: 'Type answers', choice: 'Multiple choice', click: 'Click the map' };
 
 /** Dynamic import of an engine module. */

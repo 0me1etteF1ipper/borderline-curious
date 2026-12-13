@@ -1,6 +1,6 @@
 /* ==========================================================================
    Quiz chrome shared by every engine: shell, HUD, stage, pause overlay,
-   answer input, multiple-choice buttons, prompt card, results screen.
+   answer input, prompt card, results screen.
    ========================================================================== */
 
 .quiz-shell {
@@ -346,69 +346,6 @@
   background: var(--surface-2);
 }
 
-/* --------------------------------------------------------------- multiple choice */
-
-.choices {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.choice {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 58px;
-  padding: 10px 16px;
-  border-radius: 14px;
-  border: 1.5px solid var(--border-2);
-  background: var(--surface);
-  color: var(--text);
-  font: 500 16px var(--font);
-  text-align: left;
-  cursor: pointer;
-  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
-}
-.choice:hover:not([disabled]) {
-  border-color: var(--accent);
-  transform: translateY(-1px);
-}
-.choice-key {
-  flex: none;
-  width: 26px;
-  height: 26px;
-  display: grid;
-  place-items: center;
-  border-radius: 8px;
-  background: var(--surface-3);
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 500;
-}
-.choice.is-correct {
-  border-color: var(--good);
-  background: color-mix(in srgb, var(--good) 15%, var(--surface));
-}
-.choice.is-correct .choice-key {
-  background: var(--good);
-  color: var(--bg);
-}
-.choice.is-wrong {
-  border-color: var(--bad);
-  background: color-mix(in srgb, var(--bad) 13%, var(--surface));
-  animation: shake 0.35s ease;
-}
-.choice.is-wrong .choice-key {
-  background: var(--bad);
-  color: var(--bg);
-}
-.choice[disabled] {
-  cursor: default;
-}
-.choice[disabled]:not(.is-correct):not(.is-wrong) {
-  opacity: 0.5;
-}
-
 /* --------------------------------------------------------------- prompt card (shared look) */
 
 .prompt-card {
@@ -683,9 +620,6 @@
     align-items: flex-start;
     gap: 18px;
   }
-  .choices {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .results-map {
     height: 300px;
   }
@@ -805,23 +739,6 @@
     min-height: 44px;
   }
 
-  .choices {
-    gap: 8px;
-  }
-  .choice {
-    min-height: 56px;
-    padding: 10px 14px;
-    font-size: 16px;
-  }
-  .choice:hover:not([disabled]) {
-    transform: none;
-    border-color: var(--border-2);
-  }
-  .choice:active:not([disabled]) {
-    transform: scale(0.98);
-    border-color: var(--accent);
-  }
-
   .prompt-card {
     padding: 18px 14px;
     gap: 10px;
@@ -869,13 +786,6 @@
   }
   .missed-chip {
     min-height: 44px;
-  }
-}
-
-/* No keyboard on touch screens: the 1-4 key hints are just noise. */
-@media (hover: none) and (max-width: 720px) {
-  .choice-key {
-    display: none;
   }
 }
 

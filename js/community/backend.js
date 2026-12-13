@@ -27,7 +27,6 @@ export const LIMITS = {
   name: 30, bio: 160, groupName: 40, groupDescription: 280, reportNote: 500,
 };
 export const QUIZ_TYPE_KEYS = ['list', 'find', 'flags', 'capitals'];
-export const ANSWER_MODES = ['choice', 'type'];
 export const MIN_COUNTRIES = 3;
 export const TIMER_RANGE = [30, 3600];
 export const AVATAR_EMOJI = ['🧭', '🌍', '🗺️', '🏔️', '🌋', '🏝️', '🐧', '🦁', '🐘', '🦘', '🐼', '🦊', '🐢', '🦜', '🐙', '🦉', '🚀', '✈️', '⛵', '🎒', '📚', '⭐', '🔥', '🌵'];
@@ -82,7 +81,8 @@ export function normalizeQuiz(input) {
   const title = cleanText(input.title, LIMITS.title);
   const description = cleanText(input.description, LIMITS.description, { multiline: true });
   const type = QUIZ_TYPE_KEYS.includes(input.type) ? input.type : null;
-  const mode = type === 'list' || type === 'find' ? null : ANSWER_MODES.includes(input.mode) ? input.mode : 'choice';
+  // Answers are always typed (no multiple choice); older quizzes that said 'choice' play typed too.
+  const mode = type === 'flags' || type === 'capitals' ? 'type' : null;
   const ids = validIds(input.ids);
   if (!title) throw new CommunityError('invalid', 'Give your quiz a title.');
   if (!type) throw new CommunityError('invalid', 'Pick a quiz type.');

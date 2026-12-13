@@ -1,5 +1,5 @@
 /**
- * Engine: prompt — one question at a time, answered by typing or by picking one of four choices.
+ * Engine: prompt — one question at a time, answered by typing. There is no multiple choice in Borderline Curious.
  *
  * Variants (config.variant):
  *   flag     a big flag → name the country                      (skill 'flag')
@@ -7,14 +7,13 @@
  *   shape    the country's silhouette → name it                 (skill 'shape'); outlines from data/shapes.json
  *            (flat Mercator map); Vatican City, Monaco, San Marino and Nauru have none and are skipped
  *   mapid    a country glows on a persistent WorldMap → name it  (skill 'map')
- *   mixed    Daily Challenge: 10 world questions from dailyRng('daily'), cycling flag/capital/mapid/shape, choice mode
+ *   mixed    Daily Challenge: 10 world questions from dailyRng('daily'), cycling flag/capital/mapid/shape
  *   review   Smart Review: due + weak items across skills (max 15); with config.ids each id's weakest skill;
  *            topped up with unseen countries of the region when there are fewer than 5
  *
  * Typing: Enter submits. A different real country is wrong and gets named; one small typo of the right answer is
  * forgiven (and the reveal says how it's spelled); well-known non-countries get a one-line note; unrecognised text
  * shakes the box and does not count. Skip counts as wrong.
- * Choice: 4 options (distractors from the same subregion, then continent, then anywhere), keys 1–4.
  * After each answer a reveal card shows the right answer and one learning fact. Correct answers auto-advance after
  * ~1.1 s (paused while the quiz is paused); wrong ones wait for Enter / Next so there is time to study.
  */
@@ -147,25 +146,6 @@ function spreadOut(list) {
     if (j > 0) [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
-}
-
-/** Four options: the answer + distractors from the same subregion, then continent, then anywhere. */
-function optionsFor(q, rand) {
-  const c = q.c;
-  const others = geo.countries.filter((o) => o.id !== c.id && (q.variant !== 'capital' || norm(o.capital) !== norm(c.capital)));
-  const tiers = [
-    others.filter((o) => o.subregion === c.subregion),
-    others.filter((o) => o.continent === c.continent && o.subregion !== c.subregion),
-    others.filter((o) => o.continent !== c.continent),
-  ];
-  const picked = [];
-  for (const tier of tiers) {
-    for (const o of shuffle(tier, rand)) {
-      if (picked.length >= 3) break;
-      picked.push(o.id);
-    }
-  }
-  return shuffle([c.id, ...picked], rand);
 }
 
 /* ------------------------------------------------------------------ text helpers */
@@ -328,11 +308,9 @@ const engine = {
     if (NEEDS_SHAPES.has(variant) && !SHAPES && !ctx.noShapes) return whenShapesReady(stage, ctx);
     const isDaily = variant === 'mixed';
     const rand = isDaily ? dailyRng('daily') : mulberry32(config.seed);
-    const mode = isDaily ? 'choice' : config.mode === 'type' ? 'type' : 'choice';
     const questions = isDaily ? dailyQuestions(rand)
       : variant === 'review' ? reviewQuestions(config, rand)
       : standardQuestions(config, variant, rand);
-    if (mode === 'choice') for (const q of questions) q.options = optionsFor(q, rand);
 
     /* ---------- empty pool */
     if (!questions.length) {
@@ -399,28 +377,21 @@ const engine = {
       picked = null;
     };
 
-    /* ---------- type mode controls (persistent) */
-    let input = null;
-    let feedback = null;
-    let submitBtn = null;
-    let skipBtn = null;
-    if (mode === 'type') {
-      input = h('input.answer-input', {
-        type: 'text', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: false,
-        enterkeyhint: 'go',
-      });
-      submitBtn = h('button.btn.btn-primary.prompt-submit', { type: 'button', onclick: () => submit() }, icon('check', { size: 16 }), h('span', 'Answer'));
-      skipBtn = h('button.btn.btn-ghost.prompt-skip', { type: 'button', title: 'Skip (counts as a miss)', onclick: () => skip() }, icon('skip-forward', { size: 16 }), h('span', 'Skip'));
-      feedback = h('div.answer-feedback.prompt-feedback', { 'aria-live': 'polite' });
-      answerBox.append(
-        h('div.answer-bar.prompt-answer-bar', h('label.answer-field', icon('keyboard', { size: 18 }), input), submitBtn, skipBtn),
-        feedback);
-      input.addEventListener('input', () => {
-        if (phase === 'ask' && feedback.classList.contains('is-bad')) idleHint();
-      });
-    }
+    /* ---------- answer box (always typed: there is no multiple choice) */
+    const input = h('input.answer-input', {
+      type: 'text', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: false,
+      enterkeyhint: 'go',
+    });
+    const submitBtn = h('button.btn.btn-primary.prompt-submit', { type: 'button', onclick: () => submit() }, icon('check', { size: 16 }), h('span', 'Answer'));
+    const skipBtn = h('button.btn.btn-ghost.prompt-skip', { type: 'button', title: 'Skip (counts as a miss)', onclick: () => skip() }, icon('skip-forward', { size: 16 }), h('span', 'Skip'));
+    const feedback = h('div.answer-feedback.prompt-feedback', { 'aria-live': 'polite' });
+    answerBox.append(
+      h('div.answer-bar.prompt-answer-bar', h('label.answer-field', icon('keyboard', { size: 18 }), input), submitBtn, skipBtn),
+      feedback);
+    input.addEventListener('input', () => {
+      if (phase === 'ask' && feedback.classList.contains('is-bad')) idleHint();
+    });
     const say = (node, cls = '') => {
-      if (!feedback) return;
       feedback.className = `answer-feedback prompt-feedback ${cls}`.trim();
       feedback.replaceChildren(node);
     };
@@ -472,16 +443,6 @@ const engine = {
       cardSlot.replaceChildren(card);
     }
 
-    /* ---------- choices */
-    let choiceBtns = [];
-    function renderChoices(q) {
-      choiceBtns = q.options.map((id, i) => h('button.choice.prompt-choice', {
-        type: 'button', dataset: { id }, 'aria-keyshortcuts': String(i + 1),
-        onclick: () => choose(i),
-      }, h('span.choice-key', String(i + 1)), h('span.prompt-choice-label', answerLabel(q, id))));
-      answerBox.replaceChildren(h('div.choices.prompt-choices', { role: 'group', 'aria-label': 'Answer options' }, choiceBtns));
-    }
-
     /* ---------- flow */
     function ask(i) {
       index = i;
@@ -499,19 +460,16 @@ const engine = {
       root.classList.toggle('is-map', q.variant === 'mapid');
       root.classList.remove('is-revealed');
       renderCard(q);
-      if (mode === 'choice') renderChoices(q);
-      else {
-        input.readOnly = false;
-        input.value = '';
-        input.placeholder = q.variant === 'capital' ? 'Type the capital city…' : 'Type the country…';
-        input.setAttribute('aria-label', q.variant === 'capital' ? `Capital of ${q.c.name}` : 'Country name');
-        submitBtn.disabled = false;
-        skipBtn.disabled = false;
-        idleHint();
-        setTimeout(() => {
-          if (!ended && !session.isPaused && phase === 'ask') input.focus();
-        }, 30);
-      }
+      input.readOnly = false;
+      input.value = '';
+      input.placeholder = q.variant === 'capital' ? 'Type the capital city…' : 'Type the country…';
+      input.setAttribute('aria-label', q.variant === 'capital' ? `Capital of ${q.c.name}` : 'Country name');
+      submitBtn.disabled = false;
+      skipBtn.disabled = false;
+      idleHint();
+      setTimeout(() => {
+        if (!ended && !session.isPaused && phase === 'ask') input.focus();
+      }, 30);
       if (q.variant === 'mapid') {
         map.setState(q.c.id, 'target');
         frameTarget(q.c.id);
@@ -524,22 +482,8 @@ const engine = {
       }
     }
 
-    function choose(i) {
-      if (ended || phase !== 'ask' || session.isPaused || mode !== 'choice') return;
-      const q = questions[index];
-      const id = q.options[i];
-      if (!id) return;
-      const ok = id === q.c.id;
-      choiceBtns.forEach((b, k) => {
-        b.disabled = true;
-        if (q.options[k] === q.c.id) b.classList.add('is-correct');
-      });
-      if (!ok) choiceBtns[i].classList.add('is-wrong');
-      resolve(ok, { givenId: ok ? null : id, given: answerLabel(q, id), anchor: choiceBtns[i] });
-    }
-
     function submit() {
-      if (ended || phase !== 'ask' || session.isPaused || mode !== 'type') return;
+      if (ended || phase !== 'ask' || session.isPaused) return;
       const q = questions[index];
       const text = input.value;
       if (!norm(text)) {
@@ -562,7 +506,7 @@ const engine = {
     }
 
     function skip() {
-      if (ended || phase !== 'ask' || session.isPaused || mode !== 'type') return;
+      if (ended || phase !== 'ask' || session.isPaused) return;
       resolve(false, { skipped: true, anchor: input.parentElement });
     }
 
@@ -586,14 +530,12 @@ const engine = {
       } else {
         session.wrong({ id, skill: q.skill, anchor });
       }
-      if (mode === 'type') {
-        input.readOnly = true;
-        submitBtn.disabled = true;
-        skipBtn.disabled = true;
-        say(ok
-          ? h('span.muted', 'Next one coming up. Start typing to jump straight to it.')
-          : h('span', 'Take a look, then press ', h('kbd', 'Enter'), ' for the next one.'));
-      }
+      input.readOnly = true;
+      submitBtn.disabled = true;
+      skipBtn.disabled = true;
+      say(ok
+        ? h('span.muted', 'Next one coming up. Start typing to jump straight to it.')
+        : h('span', 'Take a look, then press ', h('kbd', 'Enter'), ' for the next one.'));
       if (q.variant === 'mapid') {
         map.setState(id, ok ? 'correct' : 'missed');
         map.pulse(id, { cls: ok ? 'pulse-good' : 'pulse-bad' });
@@ -646,13 +588,9 @@ const engine = {
         miniMap = new WorldMap(miniBox, { ...mapOptionsForRegion(c.region), interactive: false, zoomable: false, controls: false });
         miniMap.setState(c.id, 'active');
         miniMap.zoomToCountry(c.id, { context: 3, duration: 0 });
-        // The small box shrinks the 1000-unit map a lot: scale the marker and its label back up to a readable size.
-        const fit = Math.min(miniBox.clientWidth / miniMap.W, miniBox.clientHeight / miniMap.H);
-        const k = fit > 0 ? Math.min(4, Math.max(1, 1 / fit)) : 2.5;
-        miniBox.style.setProperty('--prompt-mini-k', k.toFixed(2));
-        if (c.capitalPos) miniMap.addMarker(c.capitalPos, { cls: 'capital', r: 4.5 * k, label: c.capital });
+        // WorldMap keeps markers and labels a readable on-screen size, however small the box (see _inv()).
+        if (c.capitalPos) miniMap.addMarker(c.capitalPos, { cls: 'capital', r: 4.5, label: c.capital });
       }
-      if (!ok && mode === 'choice') nextBtn.focus({ preventScroll: true });
       if (typeof cardEl.scrollIntoView === 'function' && root.scrollHeight > root.clientHeight) {
         cardEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       }
@@ -691,16 +629,9 @@ const engine = {
         if (phase === 'reveal') {
           e.preventDefault();
           next();
-        } else if (phase === 'ask' && mode === 'type') {
+        } else if (phase === 'ask') {
           e.preventDefault();
           submit();
-        }
-        return;
-      }
-      if (mode === 'choice') {
-        if (phase === 'ask' && /^[1-4]$/.test(e.key) && !(t && t.matches('input, textarea'))) {
-          e.preventDefault();
-          choose(Number(e.key) - 1);
         }
         return;
       }

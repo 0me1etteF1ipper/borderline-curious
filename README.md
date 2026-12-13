@@ -100,7 +100,7 @@ Palestine, Kosovo and Taiwan.
 - **Feedback, not just a score.** Misses explain themselves: the right answer, where it is, and one fact.
 - **Progress without the grind.** Personal bests for every quiz and region, a day streak, achievements and a
   year of activity. No XP and no stars. A better progression system is on the way.
-- **Phone or computer, dark or light.** Thumb-friendly on phones, keyboard-first on computers (Enter, 1–4, Esc).
+- **Phone or computer, dark or light.** Thumb-friendly on phones, keyboard-first on computers (type, Enter, Esc).
 
 ## Run from source
 

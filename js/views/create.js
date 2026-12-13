@@ -33,10 +33,10 @@ export async function mount(root, params) {
   if (quiz && !quiz.isMine) return notice(root, 'This quiz is not yours', 'Only its author can edit it. You can still play it, or make your own.');
 
   const draft = quiz
-    ? { title: quiz.title, description: quiz.description, type: quiz.type, mode: quiz.mode || 'choice', timer: quiz.timer, ids: new Set(quiz.ids) }
-    : { title: '', description: '', type: 'find', mode: 'choice', timer: null, ids: new Set() };
+    ? { title: quiz.title, description: quiz.description, type: quiz.type, timer: quiz.timer, ids: new Set(quiz.ids) }
+    : { title: '', description: '', type: 'find', timer: null, ids: new Set() };
   const data = () => ({
-    title: draft.title, description: draft.description, type: draft.type, mode: draft.mode,
+    title: draft.title, description: draft.description, type: draft.type,
     timer: timerSupported(draft.type) ? draft.timer : null, ids: [...draft.ids],
   });
   const snapshot = () => JSON.stringify({ ...data(), ids: [...draft.ids].sort() });
@@ -81,7 +81,6 @@ export async function mount(root, params) {
         h('span.create-type-text', h('b', t.label), h('span.small.muted', t.blurb)));
     }));
 
-  const modeSlot = h('div.create-field.create-sub');
   const timerSlot = h('div.create-field.create-sub');
   const seg = (label, options, value, onPick) => h('div.segmented', { role: 'group', 'aria-label': label },
     options.map((o) => h(`button.seg${o.value === value ? '.active' : ''}`, {
@@ -93,13 +92,6 @@ export async function mount(root, params) {
     }, o.icon ? icon(o.icon, { size: 15 }) : null, o.label)));
 
   function renderOptions() {
-    const fixed = QUIZ_TYPES[draft.type].mode;
-    modeSlot.hidden = !!fixed;
-    if (!fixed) {
-      modeSlot.replaceChildren(
-        h('span.create-label', 'Answer style'),
-        seg('Answer style', [{ value: 'choice', label: MODE_NAMES.choice, icon: 'layers' }, { value: 'type', label: MODE_NAMES.type, icon: 'keyboard' }], draft.mode, (v) => (draft.mode = v)));
-    }
     const canTime = timerSupported(draft.type);
     timerSlot.hidden = !canTime;
     if (canTime) {
@@ -384,11 +376,11 @@ export async function mount(root, params) {
     summaryIcon.replaceChildren(icon(t.icon, { size: 22 }));
     summaryTitle.textContent = draft.title.trim() || 'Untitled quiz';
     summaryTitle.classList.toggle('is-placeholder', !draft.title.trim());
-    const mode = t.mode || draft.mode;
+    const mode = t.mode;
     const timed = timerSupported(draft.type) && draft.timer;
     summaryTags.replaceChildren(
       h('span.chip', icon(t.icon, { size: 13 }), t.label),
-      h('span.chip', icon(mode === 'type' ? 'keyboard' : mode === 'click' ? 'crosshair' : 'layers', { size: 13 }), MODE_NAMES[mode]),
+      h('span.chip', icon(mode === 'type' ? 'keyboard' : 'crosshair', { size: 13 }), MODE_NAMES[mode]),
       h('span.chip', icon('clock', { size: 13 }), timed ? fmtTime(draft.timer * 1000) : 'Untimed'));
     countLive.replaceChildren(h('span', h('b', String(n)), ` ${n === 1 ? 'country' : 'countries'}`,
       n ? h('span.muted', ` · about ${Math.max(1, Math.round((n * (draft.type === 'list' ? 8 : 6)) / 60))} min to play`) : null));
@@ -498,7 +490,7 @@ export async function mount(root, params) {
       h('label.create-label', { for: 'create-desc' }, 'Description ', h('span.muted', '(optional)')),
       descInput,
       h('div.create-under', counterFor(descInput, LIMITS.description)))),
-  section(2, h('span#create-type-label', 'Quiz type'), typeGroup, modeSlot, timerSlot),
+  section(2, h('span#create-type-label', 'Quiz type'), typeGroup, timerSlot),
   section(3, 'Countries',
     h('div.create-search',
       h('label.create-search-field', { for: 'create-search' }, icon('search', { size: 18 }), h('span.sr-only', 'Add a country'), searchInput),

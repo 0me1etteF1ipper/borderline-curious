@@ -82,7 +82,7 @@ create table public.quizzes (
   title       text not null check (char_length(title) between 1 and 80),
   description text not null default '' check (char_length(description) <= 500),
   type        text not null check (type in ('list','find','flags','capitals')),
-  mode        text check (mode in ('choice','type')),
+  mode        text check (mode = 'type'),
   ids         text[] not null check (cardinality(ids) between 3 and 197),
   timer       integer check (timer between 30 and 3600),
   credit      jsonb,                       -- { name, avatar, color } when saved from someone's share link

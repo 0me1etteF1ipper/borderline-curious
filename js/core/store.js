@@ -36,7 +36,7 @@ const fresh = () => ({
   achievements: {}, // id → timestamp
   dailyChallenge: {}, // date → { score, total }
   atlasSeen: {}, // id → 1
-  settings: { theme: 'dark', sound: true, motion: 'full', region: 'world', answerMode: 'choice', name: '' },
+  settings: { theme: 'dark', sound: true, motion: 'full', region: 'world', answerMode: 'type', name: '' },
 });
 
 /* ------------------------------------------------------------------ persistence + events */

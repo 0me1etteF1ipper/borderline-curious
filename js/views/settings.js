@@ -61,7 +61,6 @@ export function openSettings() {
       store.setSetting('motion', v);
       applyMotion(v);
     })),
-    row('Default answers', 'Used when a quiz offers both', segmented([{ value: 'choice', label: 'Multiple choice' }, { value: 'type', label: 'Typing' }], store.setting('answerMode'), (v) => store.setSetting('answerMode', v))),
     installRow(row),
     h('div.setting-row.danger-zone',
       h('div', h('div.setting-label', 'Reset progress'), h('div.small.muted', 'Clears streaks, personal bests, review history and achievements on this device.')),

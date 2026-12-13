@@ -283,7 +283,7 @@ export function openSetup(q) {
       opts.region = v;
       renderInfo();
     })) : null,
-    q.modes.length > 1 ? section('Answer style', segmented(q.modes.map((m) => ({ value: m, label: MODE_LABELS[m], icon: m === 'type' ? 'keyboard' : m === 'choice' ? 'layers' : 'crosshair' })), opts.mode, (v) => (opts.mode = v))) : null,
+    q.modes.length > 1 ? section('Answer style', segmented(q.modes.map((m) => ({ value: m, label: MODE_LABELS[m], icon: m === 'type' ? 'keyboard' : 'crosshair' })), opts.mode, (v) => (opts.mode = v))) : null,
     q.lengths ? section('Length', segmented(q.lengths.map((n) => ({ value: n, label: n === 'all' ? 'All' : `${n} questions` })), opts.n, (v) => {
       opts.n = v;
       renderInfo();
