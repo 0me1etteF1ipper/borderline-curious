@@ -40,8 +40,8 @@ starting, so we never build the same thing twice. A mode you've started but not 
 | `CLAUDE.md` | architecture, APIs and conventions (the spec; Claude Code agents read it too) |
 | `js/quizzes/` | one file per quiz mode (`typeall.js` is the reference example) |
 | `js/views/` | screens: home, progress, atlas… |
-| `js/core/`, `js/map/`, `js/quiz/` | shared engine: data, map, answer matching, scoring, streaks and achievements |
-| `css/` | styles (only use the colour variables from `css/base.css` so dark/light themes work) |
+| `js/core/`, `js/map/`, `js/quiz/` | shared engine: data, map, answer matching, scoring and achievements |
+| `css/` | styles (only use the colour variables from `css/base.css` and the map palettes in `css/map.css`, so every theme works) |
 | `data/`, `assets/flags/` | generated geography data and flags (rebuild with `tools/build_data.py`) |
 | `tools/` | dev server, headless screenshots, data builders (`build_data.py`, `build_pairs.py` for Grow the Map) |
 | `docs/` | how to put the community online (`COMMUNITY.md`) and the README screenshots |

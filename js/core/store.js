@@ -2,8 +2,9 @@
  * Persistent player progress (localStorage key "orbis.v1").
  *
  * There is deliberately NO XP, level, daily-goal or star system right now (removed at the user's request; a better
- * progression system will come later). What's tracked: answers, personal bests, day streak, achievements,
- * daily-challenge results, atlas visits, per-day activity, and the spaced-repetition data behind Smart Review.
+ * progression system will come later), and no day streak (removed 2026-12-13). What's tracked: answers, personal
+ * bests, finished continents (`cleared`, behind the achievements), achievements, daily-challenge results, atlas
+ * visits, per-day activity, and the spaced-repetition data behind Smart Review.
  *
  * Events (store.on(name, fn) → unsubscribe fn):
  *   'change'      (state)       any save
@@ -15,8 +16,8 @@
  *   correct & due (or box < 2) → box+1 ; correct but not due → only counters change
  *   wrong → box = min(box, 1), due now.   Intervals (days) by box: 0,1,3,7,16,35
  */
-import { todayKey, dayOffsetKey } from './rng.js';
-import { ACHIEVEMENTS } from './achievements.js';
+import { todayKey } from './rng.js';
+import { ACHIEVEMENTS, fullSize } from './achievements.js';
 
 const KEY = 'orbis.v1';
 const DAY = 864e5;
@@ -25,11 +26,11 @@ export const SKILLS = ['map', 'flag', 'capital', 'shape'];
 export const SKILL_LABELS = { map: 'Map', flag: 'Flags', capital: 'Capitals', shape: 'Shapes' };
 
 const fresh = () => ({
-  version: 2,
+  version: 3,
   createdAt: Date.now(),
-  streak: { current: 0, best: 0, lastDate: null },
   activity: {}, // 'YYYY-MM-DD' → answers given that day
   bests: {}, // quizKey → { score, total, pct, timeMs, metric, at }
+  cleared: {}, // '<quizId>|<region>' → time a whole region was finished with every answer right
   plays: {}, // quizKey → count
   stats: { answered: 0, correct: 0, quizzes: 0, perfect: 0, bestCombo: 0, skills: {} },
   mastery: {}, // skill → { id → { b, s, c, w, t, d } }  (spaced-repetition schedule)
@@ -65,15 +66,17 @@ function merge(base, saved) {
   return base;
 }
 
-/** Drop data from the old XP/level/star system so it never resurfaces. */
+/** Drop data from removed systems (XP/levels/stars, the day streak, retired achievements) so it never resurfaces. */
 function migrate(s) {
   delete s.xp;
   delete s.daily;
   delete s.history;
+  delete s.streak;
   if (s.settings) delete s.settings.dailyGoal;
   for (const b of Object.values(s.bests || {})) delete b.stars;
-  for (const id of ['explorer', 'navigator', 'scholar']) delete s.achievements[id];
-  s.version = 2;
+  const known = new Set(ACHIEVEMENTS.map((a) => a.id));
+  for (const id of Object.keys(s.achievements)) if (!known.has(id)) delete s.achievements[id];
+  s.version = 3;
   return s;
 }
 
@@ -117,23 +120,7 @@ export function setSetting(k, v) {
   emit('settings', state.settings);
 }
 
-/* ------------------------------------------------------------------ streak + activity */
-
-function touchStreak() {
-  const t = todayKey();
-  const s = state.streak;
-  if (s.lastDate === t) return;
-  s.current = s.lastDate === dayOffsetKey(-1) ? s.current + 1 : 1;
-  s.lastDate = t;
-  s.best = Math.max(s.best, s.current);
-}
-
-/** Current streak (0 if broken), best, and whether today already counts. */
-export function streakInfo() {
-  const s = state.streak;
-  const alive = s.lastDate === todayKey() || s.lastDate === dayOffsetKey(-1);
-  return { current: alive ? s.current : 0, best: s.best, activeToday: s.lastDate === todayKey() };
-}
+/* ------------------------------------------------------------------ activity */
 
 function countActivity() {
   const t = todayKey();
@@ -238,7 +225,8 @@ export const playsFor = (quizId) =>
   Object.entries(state.plays).reduce((n, [k, v]) => (k.startsWith(quizId + '|') ? n + v : n), 0);
 
 /**
- * Record a finished quiz. result = { quizId, region, mode, score, total, timeMs, gaveUp, metric?, maxCombo, daily? }
+ * Record a finished quiz. result = { quizId, region, mode, score, total, timeMs, gaveUp, metric?, maxCombo, daily?,
+ * full? } — `full` = the whole region was played (achievements.fullRun), so a perfect run finishes it.
  * Returns { newBest, firstTime, prev, unlocked: [achievement defs] }
  */
 export function recordQuiz(r) {
@@ -252,7 +240,8 @@ export function recordQuiz(r) {
   if (better) {
     state.bests[key] = { score: r.score, total: r.total, pct: r.total ? r.score / r.total : 0, timeMs: r.timeMs, metric: r.metric || null, at: Date.now() };
   }
-  touchStreak();
+  const clearKey = `${r.quizId}|${r.region}`;
+  if (r.full && !r.gaveUp && r.total > 0 && r.score === r.total && !state.cleared[clearKey]) state.cleared[clearKey] = Date.now();
   if (r.daily && !r.gaveUp && !state.dailyChallenge[todayKey()]) state.dailyChallenge[todayKey()] = { score: r.score, total: r.total };
   save();
   const unlocked = checkAchievements(r);
@@ -270,7 +259,24 @@ export function markAtlasSeen(id) {
   checkAchievements(null);
 }
 
-export function checkAchievements(result = null) {
+/**
+ * Credit perfect whole-region runs saved as personal bests before `cleared` existed (once per version, at boot,
+ * after loadData). Unlocks quietly and returns the newly unlocked achievements.
+ */
+export function backfillClears() {
+  if (state.clearedFrom >= 3) return [];
+  for (const [k, v] of Object.entries(state.bests)) {
+    const [quizId, region] = k.split('|');
+    const size = fullSize(quizId, region);
+    if (size == null || !v.total || v.score !== v.total || (size && v.total !== size)) continue;
+    const key = `${quizId}|${region}`;
+    if (!state.cleared[key]) state.cleared[key] = v.at || Date.now();
+  }
+  state.clearedFrom = 3;
+  return checkAchievements(null, { quiet: true });
+}
+
+export function checkAchievements(result = null, { quiet = false } = {}) {
   const unlocked = [];
   for (const a of ACHIEVEMENTS) {
     if (state.achievements[a.id]) continue;
@@ -285,9 +291,7 @@ export function checkAchievements(result = null) {
       unlocked.push(a);
     }
   }
-  if (unlocked.length) {
-    save();
-    for (const a of unlocked) emit('achievement', a);
-  }
+  if (unlocked.length || quiet) save();
+  if (!quiet) for (const a of unlocked) emit('achievement', a);
   return unlocked;
 }

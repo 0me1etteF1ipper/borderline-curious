@@ -78,7 +78,14 @@
 .prog-stack .learning { background: var(--warn); }
 .prog-mastery-side .btn { align-self: flex-start; }
 
-/* achievements */
+/* achievements, one group per continent (then the world, then Godlike) */
+.prog-ach-rule { margin: -6px 0 18px; font-size: 13px; color: var(--muted); }
+.prog-ach-group + .prog-ach-group { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
+.prog-ach-group-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.prog-ach-group-head h3 { margin: 0; font-size: 15px; }
+.prog-ach-group-head .muted { font-size: 13px; font-variant-numeric: tabular-nums; }
+.prog-ach-bar { flex: 1; max-width: 160px; height: 6px; margin-left: auto; }
+.prog-medal.is-godlike.is-on { border-color: color-mix(in srgb, var(--tier) 55%, transparent); background: color-mix(in srgb, var(--tier) 8%, var(--surface-2)); }
 .prog-ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 12px; }
 .prog-medal { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--border); min-width: 0; }
 .prog-medal-disc { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; }
@@ -105,7 +112,7 @@
 .prog-stars { display: inline-flex; gap: 2px; color: var(--surface-3); }
 .prog-stars .on { color: var(--gold); }
 .prog-stars .on svg { fill: currentColor; }
-[data-theme='light'] .prog-stars span:not(.on) { color: #c4cad8; }
+[data-scheme='light'] .prog-stars span:not(.on) { color: #c4cad8; }
 .prog-empty { display: grid; justify-items: center; gap: 8px; padding: 28px 12px; text-align: center; color: var(--text-2); }
 .prog-empty .icon { color: var(--accent); }
 .prog-empty p { margin: 0; }
@@ -140,7 +147,10 @@
   .prog-heat-grid { gap: 3px; grid-template-columns: repeat(18, minmax(0, 1fr)); }
   .prog-cell { min-width: 0; border-radius: 3px; }
 }
-[data-theme='light'] .prog-medal.is-on .prog-tier { color: color-mix(in srgb, var(--tier) 40%, var(--text)); }
+[data-scheme='light'] .prog-medal.is-on .prog-tier { color: color-mix(in srgb, var(--tier) 40%, var(--text)); }
+/* Light-family themes: the pale tier tones need ink to read on a light card. */
+[data-scheme='light'] .prog-medal.is-on .prog-medal-disc { background: color-mix(in srgb, var(--tier) 30%, transparent); color: color-mix(in srgb, var(--tier) 45%, var(--text)); }
+[data-scheme='light'] .prog-medal.is-on { border-color: color-mix(in srgb, var(--tier) 60%, var(--border-2)); }
 
 /* No more level badge / mastery section (XP and mastery were removed): a full-year activity grid fills the card. */
 .prog-heat-months,

@@ -72,6 +72,16 @@ async function boot() {
   route('/social/:tab', lazy(VIEWS.social));
   route('/social/:tab/:id', lazy(VIEWS.social));
 
+  // Perfect whole-continent runs from before the continent achievements existed count too (once).
+  const credited = store.backfillClears();
+  if (credited.length) {
+    setTimeout(() => toast({
+      title: credited.length === 1 ? 'Achievement unlocked' : `${credited.length} achievements unlocked`,
+      msg: credited.length === 1 ? `${credited[0].title}: ${credited[0].desc}` : 'Your past runs already finished some continents. See Progress.',
+      icon: 'trophy', kind: 'gold', timeout: 5200,
+    }), 900);
+  }
+
   store.on('achievement', (a) => {
     toast({ title: 'Achievement unlocked', msg: `${a.title}: ${a.desc}`, icon: a.icon, kind: 'gold', timeout: 4800 });
     sfx.achievement();

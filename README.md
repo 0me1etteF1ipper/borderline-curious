@@ -98,9 +98,11 @@ Palestine, Kosovo and Taiwan.
   Herzegovina"). Abbreviations work (UK, USA, DRC, UAE, S Korea), small typos are accepted with a gentle
   correction, and "UK" counts straight away. Keep typing to "Ukraine" and that counts too.
 - **Feedback, not just a score.** Misses explain themselves: the right answer, where it is, and one fact.
-- **Progress without the grind.** Personal bests for every quiz and region, a day streak, achievements and a
-  year of activity. No XP and no stars. A better progression system is on the way.
-- **Phone or computer, dark or light.** Thumb-friendly on phones, keyboard-first on computers (type, Enter, Esc).
+- **Finish the world, continent by continent.** Achievements for finishing every mode in every continent (Bronze
+  to Platinum by difficulty), a Master badge per continent, World runs, and two Godlike ones: grow the map of the
+  entire world, and finish every mode in every continent. Plus personal bests and a year of activity.
+- **Phone or computer, five themes.** Dark (the default), Light, Black, Dusk and Sepia, each with its own map
+  colours. Thumb-friendly on phones, keyboard-first on computers (type, Enter, Esc).
 
 ## Run from source
 

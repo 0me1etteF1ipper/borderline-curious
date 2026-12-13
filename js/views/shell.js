@@ -1,10 +1,8 @@
 /**
- * Top bar: brand, navigation, day streak, settings. (No XP/levels/daily goal: removed at the user's request.)
- * Re-renders its stats whenever the store changes.
+ * Top bar: brand, navigation, settings. (No XP/levels/daily goal or day streak: removed at the user's request.)
  */
 import { h } from '../core/dom.js';
 import { icon } from '../core/icons.js';
-import * as store from '../core/store.js';
 import { onRoute } from '../core/router.js';
 import { openSettings } from './settings.js';
 import { FEATURES } from '../quiz/registry.js';
@@ -22,23 +20,8 @@ export function mountShell(el) {
   const right = h('div.topbar-right');
   el.replaceChildren(h('div.topbar-inner', brand, nav, right));
 
-  const renderStats = () => {
-    const st = store.streakInfo();
-    right.replaceChildren(
-      h(`div.pill.streak-pill${st.activeToday ? '.is-lit' : ''}`, { title: st.activeToday ? `${st.current}-day streak. Today counts!` : 'Finish a quiz today to keep your streak' },
-        icon('flame', { size: 16 }), h('b', String(st.current))),
-      h('button.btn.btn-icon.btn-ghost', { type: 'button', title: 'Settings', 'aria-label': 'Settings', onclick: openSettings }, icon('sliders')));
-  };
-  renderStats();
-  let pending = false;
-  store.on('change', () => {
-    if (pending) return;
-    pending = true;
-    setTimeout(() => {
-      pending = false;
-      renderStats();
-    }, 60);
-  });
+  right.replaceChildren(
+    h('button.btn.btn-icon.btn-ghost', { type: 'button', title: 'Settings', 'aria-label': 'Settings', onclick: openSettings }, icon('sliders')));
 
   onRoute((path) => {
     const key = path.startsWith('/atlas') ? 'atlas' : path.startsWith('/progress') ? 'progress'

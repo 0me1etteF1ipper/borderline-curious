@@ -69,7 +69,7 @@ export const QUIZZES = [
   {
     id: 'neighbors', engine: 'neighbors', title: 'Neighbours', short: 'Neighbours',
     tagline: 'A country lights up. Name every country that borders it, and watch its neighbourhood fill in.',
-    icon: 'users', hue: 'gold', skill: null, modes: ['type'], regions: true, lengths: [5, 10, 20],
+    icon: 'users', hue: 'gold', skill: null, modes: ['type'], regions: true, lengths: [5, 10, 20, 'all'],
     timer: null, tags: ['Typing', 'Borders'],
   },
   {

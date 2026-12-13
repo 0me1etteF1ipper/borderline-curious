@@ -1,15 +1,15 @@
 /**
- * View: progress — your journey: streak, stats, daily activity, achievements and personal bests.
- * (No XP, levels, stars or "skills mastered": removed at the user's request; a new progression system will come later.)
+ * View: progress — your journey: stats, daily activity, achievements (grouped by continent) and personal bests.
+ * (No XP, levels, stars, day streak or "skills mastered": removed at the user's request.)
  * Export shape: mount(root, params, query) → { destroy() }
  */
 import { h, fmt, pct, fmtTime } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { regionOf } from '../core/data.js';
 import { getQuiz } from '../quiz/registry.js';
-import { ACHIEVEMENTS, TIER_COLORS } from '../core/achievements.js';
+import { ACHIEVEMENTS, ACH_GROUPS, CONTINENTS, TIER_COLORS } from '../core/achievements.js';
 import { todayKey } from '../core/rng.js';
-import { getState, streakInfo, on } from '../core/store.js';
+import { getState, on } from '../core/store.js';
 
 const WEEKS = 52; // a full year, GitHub-style
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -28,8 +28,8 @@ export function mount(root) {
 
   /* ---------------------------------------------------------------- header */
   function header() {
-    const st = streakInfo();
     const s = state.stats;
+    const mastered = CONTINENTS.filter((c) => state.achievements[`master-${c.key}`]).length;
     const acc = s.answered ? pct(s.correct, s.answered) : null;
     const unlocked = Object.keys(state.achievements).filter((id) => ACHIEVEMENTS.some((a) => a.id === id)).length;
     const name = (state.settings.name || '').trim();
@@ -46,10 +46,10 @@ export function mount(root) {
           h('div.prog-kicker', name ? `${name}'s journey` : 'Your journey'),
           h('h1.prog-title', s.answered ? `${plural(s.answered, 'answer')} and counting` : 'Your map starts here'),
           h('div.prog-hero-sub.muted', s.quizzes
-            ? `${fmt(s.quizzes)} ${s.quizzes === 1 ? 'quiz' : 'quizzes'} played${since ? ` since ${since}` : ''}. Keep the streak alive!`
-            : 'Play any quiz and your streak, activity and best scores will show up here.'))),
+            ? `${fmt(s.quizzes)} ${s.quizzes === 1 ? 'quiz' : 'quizzes'} played${since ? ` since ${since}` : ''}. Finish every mode in a continent to master it.`
+            : 'Play any quiz and your activity, achievements and best scores will show up here.'))),
       h('div.prog-tiles',
-        tile('flame', 'Day streak', st.current, `Best ${st.best}`, st.current ? 'is-hot' : ''),
+        tile('globe', 'Continents mastered', `${mastered}/${CONTINENTS.length}`, null, mastered ? 'is-hot' : ''),
         tile('play', 'Quizzes played', fmt(s.quizzes), s.perfect ? `${fmt(s.perfect)} perfect` : null),
         tile('target', 'Accuracy', acc == null ? '—' : acc + '%', s.answered ? `${fmt(s.correct)} of ${fmt(s.answered)} answers` : 'Answer to start'),
         tile('trophy', 'Achievements', `${unlocked}/${ACHIEVEMENTS.length}`, null)));
@@ -96,23 +96,34 @@ export function mount(root) {
       legend);
   }
 
-  /* ---------------------------------------------------------------- achievements */
+  /* ---------------------------------------------------------------- achievements (by continent) */
   function achievements() {
     const got = state.achievements;
-    const items = [...ACHIEVEMENTS].sort((a, b) => (got[b.id] ? 1 : 0) - (got[a.id] ? 1 : 0) || (got[b.id] || 0) - (got[a.id] || 0));
-    const n = items.filter((a) => got[a.id]).length;
+    const n = ACHIEVEMENTS.filter((a) => got[a.id]).length;
+    const medal = (a) => {
+      const on = !!got[a.id];
+      const color = TIER_COLORS[a.tier] || TIER_COLORS.bronze;
+      return h('div.prog-medal' + (on ? '.is-on' : '.is-locked') + (a.tier === 'godlike' ? '.is-godlike' : ''), { style: `--tier:${color}`, title: `${a.title}: ${a.desc}` },
+        h('div.prog-medal-disc', icon(on ? a.icon : 'lock', { size: 22 })),
+        h('div.prog-medal-txt',
+          h('b', a.short || a.title),
+          h('span', on ? new Date(got[a.id]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : a.desc),
+          h('em.prog-tier', a.tier)));
+    };
+    const groups = ACH_GROUPS.map((g) => {
+      const items = ACHIEVEMENTS.filter((a) => a.group === g.key);
+      const done = items.filter((a) => got[a.id]).length;
+      return h('section.prog-ach-group',
+        h('div.prog-ach-group-head',
+          h('h3', g.label),
+          h('span.muted', `${done} / ${items.length}`),
+          h('div.progress.prog-ach-bar', h('i', { style: `width:${items.length ? (done / items.length) * 100 : 0}%` }))),
+        h('div.prog-ach-grid', items.map(medal)));
+    });
     return h('section.card.prog-ach',
       h('div.prog-head', h('h2', 'Achievements'), h('span.muted', `${n} of ${ACHIEVEMENTS.length} unlocked`)),
-      h('div.prog-ach-grid', items.map((a) => {
-        const on = !!got[a.id];
-        const color = TIER_COLORS[a.tier] || TIER_COLORS.bronze;
-        return h('div.prog-medal' + (on ? '.is-on' : '.is-locked'), { style: `--tier:${color}`, title: a.desc },
-          h('div.prog-medal-disc', icon(on ? a.icon : 'lock', { size: 22 })),
-          h('div.prog-medal-txt',
-            h('b', a.title),
-            h('span', on ? new Date(got[a.id]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : a.desc),
-            h('em.prog-tier', a.tier)));
-      })));
+      h('p.prog-ach-rule', 'To finish a mode in a continent, play all of it (Length: All) and get every answer right in one run. Mystery Country just needs solving.'),
+      groups);
   }
 
   /* ---------------------------------------------------------------- personal bests */

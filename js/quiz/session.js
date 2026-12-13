@@ -1,6 +1,6 @@
 /**
  * QuizSession — shared quiz chrome (HUD, timer, in-a-row counter, pause, give up) and scoring.
- * (No XP, levels or stars: removed at the user's request; personal bests and streaks remain.)
+ * (No XP, levels, stars or day streak: removed at the user's request; personal bests and achievements remain.)
  * Engines never touch the store directly for answers; they call the session:
  *
  *   session.begin({ total, timeLimit, onTimeUp, showCombo, scoreLabel })
@@ -21,6 +21,7 @@ import { sfx } from '../core/sound.js';
 import { floatText, toast } from '../core/fx.js';
 import { regionOf } from '../core/data.js';
 import { MODE_LABELS } from './registry.js';
+import { fullRun } from '../core/achievements.js';
 
 const comboLevel = (c) => (c >= 20 ? 3 : c >= 10 ? 2 : c >= 5 ? 1 : 0);
 
@@ -235,6 +236,7 @@ export class QuizSession {
       // List quizzes keep their bests per list ("list:<key>") instead of per region.
       quizId: this.quiz.id, region: this.config.list ? `list:${this.config.list}` : this.config.region, mode: this.config.mode,
       score, total, timeMs, gaveUp, metric, maxCombo: this.maxCombo, daily: !!this.config.daily,
+      full: fullRun(this.quiz.id, this.config), // the whole region: a perfect run finishes it (achievements)
     };
     const summary = store.recordQuiz(result);
     sfx.finish();

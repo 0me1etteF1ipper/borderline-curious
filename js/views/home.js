@@ -12,6 +12,7 @@ import { modal } from '../core/fx.js';
 import { WorldMap } from '../map/worldmap.js';
 import { segmented } from './settings.js';
 import { todayKey } from '../core/rng.js';
+import { ACHIEVEMENTS } from '../core/achievements.js';
 import { canInstall, promptInstall, onInstallChange } from '../core/install.js';
 
 const greeting = () => {
@@ -20,8 +21,8 @@ const greeting = () => {
 };
 
 export function mountHome(root) {
-  const st = store.streakInfo();
   const state = store.getState();
+  const unlocked = ACHIEVEMENTS.filter((a) => state.achievements[a.id]).length;
   const acc = state.stats.answered ? pct(state.stats.correct, state.stats.answered) : null;
   let map = null;
   let spotlightTimer = null;
@@ -37,7 +38,7 @@ export function mountHome(root) {
       h('h1.hero-title', 'Learn the world, ', h('span.grad-text', 'one country at a time.')),
       h('p.hero-sub', `${geo.countries.length} countries · ${readyModes} quiz modes${readyModes < QUIZZES.length ? `, ${QUIZZES.length - readyModes} more on the way` : ''} · daily challenge · spaced-repetition review · progress saved on this device`),
       h('div.hero-stats',
-        statTile('flame', `${st.current} day${st.current === 1 ? '' : 's'}`, st.activeToday ? 'Streak: today done' : 'Streak: play today', st.activeToday ? '.is-hot' : ''),
+        statTile('trophy', `${unlocked} / ${ACHIEVEMENTS.length}`, 'Achievements', unlocked ? '.is-hot' : ''),
         statTile('play', String(state.stats.quizzes), state.stats.quizzes === 1 ? 'Quiz played' : 'Quizzes played'),
         statTile('book-open', `${Object.keys(state.atlasSeen).length} / ${geo.countries.length}`, 'Explored in the Atlas'),
         statTile('target', acc == null ? '—' : `${acc}%`, 'Accuracy'))),

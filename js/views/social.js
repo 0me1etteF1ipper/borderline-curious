@@ -615,7 +615,6 @@ async function renderProfile(panel, ctx) {
   h('div.social-form-actions', h('button.btn.btn-primary', { type: 'submit' }, icon('check', { size: 16 }), 'Save profile')));
 
   const s = store.getState();
-  const st = store.streakInfo();
   const ids = geo.countries.map((c) => c.id);
   const unlocked = ACHIEVEMENTS.filter((a) => s.achievements && s.achievements[a.id]).length;
   const stat = (ic, label, value) => h('div.social-stat', h('span.social-stat-icon', icon(ic, { size: 16 })), h('b.social-stat-value', value), h('span.social-stat-label', label));
@@ -625,7 +624,6 @@ async function renderProfile(panel, ctx) {
       stat('trophy', 'Quizzes played', fmt(s.stats.quizzes)),
       stat('check', 'Answers', fmt(s.stats.answered)),
       stat('target', 'Accuracy', s.stats.answered ? `${pct(s.stats.correct, s.stats.answered)}%` : '—'),
-      stat('flame', 'Day streak', `${st.current} (best ${st.best})`),
       stat('award', 'Achievements', `${unlocked} / ${ACHIEVEMENTS.length}`),
       stat('book-open', 'Countries explored', `${fmt(Object.keys(s.atlasSeen || {}).length)} / ${ids.length}`)),
     h('a.btn.btn-ghost.btn-sm', { href: '#/progress' }, icon('bar-chart', { size: 14 }), 'Full progress'));
