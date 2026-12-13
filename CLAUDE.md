@@ -58,9 +58,9 @@ python3 tools/shot.py --nav "http://localhost:8000/#/play/flags?region=europe" -
 ```
 index.html               all <link>/<script> tags (pre-wired for every feature, so do not add more)
 manifest.webmanifest     installable app (PWA) manifest; sw.js service worker (offline)  [core]
-css/base.css             design tokens (dark + light), reset, top bar           [core]
+css/base.css             UI tokens per theme (dark, light, black, dusk, sepia), reset, top bar [core]
 css/components.css       buttons, cards, chips, segmented, modal, toast, hues   [core]
-css/map.css              WorldMap styles + country state classes                [core]
+css/map.css              map palettes per theme (sea, land, states) + WorldMap styles [core]
 css/quiz.css             HUD, stage, answer input, .prompt-card, results [core]
 css/home.css             home dashboard                                          [core]
 css/modes/<engine>.css   one file per quiz engine                                [feature owner]
@@ -91,15 +91,23 @@ Small helpers belong inside your own module.
 - ES modules, 2-space indent, single quotes, semicolons, no TypeScript, no npm packages, no new CDN libraries.
 - Build DOM with `h('div.card#id', { onclick, dataset, style }, ...children)` from `js/core/dom.js`. Icons:
   `icon('flag', { size: 18 })` from `js/core/icons.js` (see `ICON_NAMES`; add none, reuse what exists).
-- Styling: **only CSS custom properties from `css/base.css`** (`--surface`, `--text`, `--accent`, `--good`,
-  `--bad`, `--gold`, `--m-correct` …) so dark and light themes both work. Reuse `.btn .btn-primary|secondary|ghost|gold`,
+- Styling: **only CSS custom properties** (UI: `--surface`, `--text`, `--accent`, `--good`, `--bad`, `--gold` … in
+  `css/base.css`; map: `--ocean`, `--land`, `--land-stroke`, `--m-correct` … in `css/map.css`) so every theme works.
+  For a rule that only light-family themes need, use `[data-scheme='light']` (set with `data-theme` by
+  `applyTheme()` in js/views/settings.js), never `[data-theme='light']`. Reuse `.btn .btn-primary|secondary|ghost|gold`,
   `.card`, `.chip`, `.badge`, `.segmented`, `.prompt-card`, `.reveal-card`, `.answer-field`,
   `.answer-input`, `.answer-feedback`, `.flag-xs|sm|md|lg`, `.hud-icon` + `.hue-*`, `.empty-state`, `.legend`.
   Prefix feature classes with the feature name (`.prompt-…`, `.atlas-…`) to avoid collisions.
 - **Look: calm and simple, like Chrome's own UI** (the user asked for this on 2026-12-13). Dark background `#1f2021`,
   neutral grey surfaces, one soft blue accent, Google's muted signal colours, Google Sans, pill-shaped buttons, hairline
   borders. **No neon, no gradients, no glows or coloured shadows**: `--grad`/`--grad-gold` are flat on purpose, and a
-  `.hue-*` is one soft tone used as a tonal tile (`.hud-icon`: 16% tint + coloured icon).
+  `.hue-*` is one soft tone used as a tonal tile (`.hud-icon`: 16% tint + coloured icon). **Do not restyle the UI**
+  (the user is happy with it, 2026-12-13).
+- **Themes** (`THEMES` in js/views/settings.js): Dark (default, unchanged), Light, Black (OLED), Dusk (violet dark),
+  Sepia (warm paper). A new theme = a UI token block in base.css + a map palette in map.css + a `THEMES` entry.
+- **The map has its own palette, designed apart from the UI** (css/map.css, one per theme). Dark is a night atlas:
+  near-black sea `#141516`, warm stone land `#474540`, fine light borders. The user found the old navy sea
+  horrible: no blue seas in the dark-family themes.
 - **Never depend on `requestAnimationFrame` for essential rendering or game logic.** Automation windows throttle
   rAF. Use it only for pure animation; use `setTimeout` or synchronous code for anything that must happen.
   `WorldMap` needs no layout and can be constructed synchronously.
@@ -188,8 +196,8 @@ export default {
   `session.setTitle(title, sub?)`. Respect `session.isPaused`.
 - **There is NO XP, no levels/ranks, no daily XP goal, no stars and no visible "mastery" score** — the user removed
   them and will design a new progression system later. Do not add any of these back. What exists: personal bests
-  (score/total/time + optional metric), the day streak, achievements, the in-a-row counter, and Smart Review's
-  internal spaced-repetition schedule.
+  (score/total/time + optional metric), achievements, the in-a-row counter, and Smart Review's internal
+  spaced-repetition schedule. **The day streak was removed too (2026-12-13)**: do not bring it back.
 - End: `session.finish({ score, total, gaveUp, missed: [ids], metric: {label, value, lowerIsBetter}?,
   mapStates: {id: 'correct'|'missed'|'found'}?, details: [{ id, correct, given, expected }]? })`. Set
   `session.onGiveUp = () => finish(...gaveUp: true)` so Give up reveals answers properly.
@@ -198,12 +206,19 @@ export default {
 
 ## Store & gamification (`js/core/store.js`)
 
-`getState()` (stats, streak, activity = answers per day, bests, achievements, dailyChallenge, atlasSeen, settings),
-`streakInfo()`, `recordAnswer(skill, id, ok)`, `recordPlainAnswer(ok)`, `masteryEntry`/`masteryLevel` (internal review
+`getState()` (stats, activity = answers per day, bests, cleared, achievements, dailyChallenge, atlasSeen, settings),
+`recordAnswer(skill, id, ok)`, `recordPlainAnswer(ok)`, `masteryEntry`/`masteryLevel` (internal review
 schedule only, never shown as a score), `dueItems(skill, ids?)`, `weakItems(skill, n, ids?)`, `totalDue()`,
 `bestFor(quizId, region)` → `{ score, total, pct, timeMs, metric, at }`, `playsFor(quizId)`, `markAtlasSeen(id)`,
-`dailyDone()`, `setting(k)`, `setSetting(k,v)`, `on(evt, fn)` (`change achievement settings`). Achievements live in
-`js/core/achievements.js` (`ACHIEVEMENTS`, `TIER_COLORS`).
+`dailyDone()`, `setting(k)`, `setSetting(k,v)`, `on(evt, fn)` (`change achievement settings`).
+**Achievements** (`js/core/achievements.js`) are only about finishing modes, continent by continent (the user's
+design): one per mode per continent (`<quizId>-<region>`, tier from mode `level` + continent `level`), "Master of
+<continent>" (every mode there), World runs (platinum), and two `godlike` ones: `world-builder` (Grow the Map of the
+whole world) and `godlike` (every mode in every continent). A run finishes a region when the session's
+`result.full` (`fullRun(quizId, config)`: whole region, no ids/list/daily) and score === total without giving up;
+`recordQuiz` then sets `state.cleared['<quizId>|<region>']`, which the checks read. `store.backfillClears()` credits
+old perfect bests once at boot (`fullSize()`). Exports: `ACHIEVEMENTS`, `ACH_MODES`, `ACH_GROUPS`, `CONTINENTS`,
+`TIER_COLORS`, `fullRun`, `fullSize`. A new quiz mode that should count goes in `ACH_MODES`.
 FX: `toast({title,msg,icon,kind})`, `modal({...})`, `confirmDialog`, `confetti()`, `floatText`, `countUp`.
 Sound: `sfx.correct() wrong() combo(n) reveal() finish() levelup() achievement() click() tick()`.
 Router: `navigate('#/…')`, routes `#/`, `#/play/:id?region&mode&n&timed&ids&skill`, `#/atlas[/:id]`, `#/progress`.
@@ -273,9 +288,10 @@ Use `history.replaceState(null, '', '#/atlas/FRA')` to update the URL without re
 - No selection: a welcoming intro + continent counts + tips. Esc clears selection. Territory click → small card.
 
 **progress view** (`js/views/progress.js`, `css/views/progress.css`, export `mount(root)`).
-- Header: "N answers and counting", streak current/best, quizzes played, accuracy, achievements x/y.
+- Header: "N answers and counting", continents mastered, quizzes played, accuracy, achievements x/y.
 - Activity heatmap: the last year of `getState().activity` (answers per day), 5 intensity levels, tooltips.
-- Achievements grid (unlocked: tier-coloured medal + date; locked: muted + lock icon). Personal-bests table from
+- Achievements grouped by continent, then the world, then Godlike (unlocked: tier-coloured medal + date; locked:
+  muted + lock icon). Personal-bests table from
   `getState().bests` (keys `quizId|region|mode`) with score and time. Empty states for new players.
 
 **Also built (see each file's header comment for details):**

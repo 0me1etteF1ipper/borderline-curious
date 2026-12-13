@@ -224,15 +224,15 @@ kbd {
 .hue-orange { --hue-b: #fcad70; }
 .hue-pink { --hue-b: #ff8bcb; }
 .hue-gold { --hue-b: #fdd663; }
-[data-theme='light'] .hue-teal { --hue-b: #007b83; }
-[data-theme='light'] .hue-blue { --hue-b: #0b57d0; }
-[data-theme='light'] .hue-amber { --hue-b: #b06000; }
-[data-theme='light'] .hue-rose { --hue-b: #c5221f; }
-[data-theme='light'] .hue-violet { --hue-b: #8430ce; }
-[data-theme='light'] .hue-lime { --hue-b: #137333; }
-[data-theme='light'] .hue-orange { --hue-b: #c26401; }
-[data-theme='light'] .hue-pink { --hue-b: #b80672; }
-[data-theme='light'] .hue-gold { --hue-b: #b06000; }
+[data-scheme='light'] .hue-teal { --hue-b: #007b83; }
+[data-scheme='light'] .hue-blue { --hue-b: #0b57d0; }
+[data-scheme='light'] .hue-amber { --hue-b: #b06000; }
+[data-scheme='light'] .hue-rose { --hue-b: #c5221f; }
+[data-scheme='light'] .hue-violet { --hue-b: #8430ce; }
+[data-scheme='light'] .hue-lime { --hue-b: #137333; }
+[data-scheme='light'] .hue-orange { --hue-b: #c26401; }
+[data-scheme='light'] .hue-pink { --hue-b: #b80672; }
+[data-scheme='light'] .hue-gold { --hue-b: #b06000; }
 [class*='hue-'] {
   --hue-a: var(--hue-b);
 }
@@ -435,6 +435,28 @@ kbd {
 }
 .danger-zone {
   border-bottom: 0;
+}
+/* Theme row: the label on top, the five themes on one line below */
+.setting-row.is-stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.setting-row.is-stacked .segmented {
+  display: flex;
+}
+.setting-row.is-stacked .seg {
+  flex: 1 1 0;
+  justify-content: center;
+  padding: 0 10px;
+}
+.theme-swatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--sw-bg) 50%, var(--sw-ink) 50%);
+  box-shadow: 0 0 0 1px var(--border-2);
 }
 .settings-foot {
   margin: 8px 0 0;
@@ -751,6 +773,13 @@ kbd {
     flex: 1 1 0;
     justify-content: center;
   }
+  /* five themes fit one line on a phone */
+  .setting-row.is-stacked .seg {
+    min-width: 0;
+    gap: 5px;
+    padding: 0 4px;
+    font-size: 12.5px;
+  }
 
   /* Toasts sit above the tab bar */
   #toasts {
@@ -767,5 +796,12 @@ kbd {
   .toast {
     min-width: 0;
     max-width: none;
+  }
+}
+
+/* Very narrow phones: the theme names alone */
+@media (max-width: 360px) {
+  .setting-row.is-stacked .theme-swatch {
+    display: none;
   }
 }

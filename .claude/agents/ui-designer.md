@@ -16,8 +16,9 @@ CLAUDE.md is the spec and is in your context.
 - **Clarity first, delight second.** Every screen answers "what do I do now?" in under a second. Then add
   polish: flat surfaces, hairline borders, tonal tints, purposeful motion (≤ 300 ms UI, small pops for rewards),
   satisfying feedback. Simple beats flashy.
-- **Tokens only.** Colours, radii and shadows come from `css/base.css` custom properties so dark **and** light themes
-  both look intentional. Reuse the component classes in `css/components.css` and `css/quiz.css` before inventing new ones.
+- **Tokens only.** Colours, radii and shadows come from the custom properties in `css/base.css` (UI) and `css/map.css`
+  (the map's own palette, one per theme) so all five themes (Dark default, Light, Black, Dusk, Sepia) look
+  intentional. The user likes the current UI: polish within it, don't restyle it. Reuse the component classes in `css/components.css` and `css/quiz.css` before inventing new ones.
   Prefix feature classes with the feature name.
 - **Responsive.** It must look great at 1440×900 and 390×844, with no horizontal scroll, 44px touch targets on
   mobile, and wrapping instead of truncating where it matters.

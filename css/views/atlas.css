@@ -377,7 +377,7 @@
   filter: blur(40px) saturate(0.7);
   opacity: 0.16;
 }
-[data-theme='light'] .atlas-head-bg {
+[data-scheme='light'] .atlas-head-bg {
   opacity: 0.14;
 }
 .atlas-head::after {
@@ -453,7 +453,7 @@
   background: color-mix(in srgb, var(--m-missed) 18%, var(--surface-3));
   color: var(--m-missed);
 }
-[data-theme='light'] .atlas-stat-ic.is-capital {
+[data-scheme='light'] .atlas-stat-ic.is-capital {
   color: var(--bad);
 }
 

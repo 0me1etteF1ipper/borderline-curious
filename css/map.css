@@ -3,6 +3,89 @@
    both the <path class="country"> and the tiny-country dot <g class="tiny">.
    ========================================================================== */
 
+/* --------------------------------------------------------------- map palettes
+   The map is designed on its own, apart from the UI tokens in css/base.css: every theme gets a map that reads as a
+   map. Dark (the default) is a night atlas: a near-black sea, warm stone land and fine light borders, so it stands
+   apart from the grey UI around it (no navy blue). Answer states use the same soft signal colours everywhere. */
+:root,
+[data-theme='dark'] {
+  --ocean: #141516;
+  --ocean-2: #141516;
+  --graticule: rgba(227, 227, 227, 0.035);
+  --land: #474540;
+  --land-hover: #57544e;
+  --land-stroke: #615e58;
+  --land-out: #272624;
+  --territory: #383632;
+  --dot-ring: rgba(227, 227, 227, 0.5);
+  --m-correct: #81c995;
+  --m-missed: #f28b82;
+  --m-target: #fdd663;
+  --m-active: #a8c7fa;
+  --m-hint: #fcad70;
+  --m-dim: #272624;
+}
+
+[data-theme='light'] {
+  --ocean: #d3e3f4;
+  --ocean-2: #d3e3f4;
+  --graticule: rgba(60, 64, 67, 0.06);
+  --land: #fafbfc;
+  --land-hover: #e8eaed;
+  --land-stroke: #b5bec9;
+  --land-out: #eef0f2;
+  --territory: #e9ecef;
+  --dot-ring: rgba(31, 31, 31, 0.5);
+  --m-correct: #34a853;
+  --m-missed: #ea4335;
+  --m-target: #fbbc04;
+  --m-active: #4285f4;
+  --m-hint: #fa7b17;
+  --m-dim: #eef0f2;
+}
+
+[data-theme='black'] {
+  --ocean: #0b0b0b;
+  --ocean-2: #0b0b0b;
+  --land: #403e3a;
+  --land-hover: #504d48;
+  --land-stroke: #5a5751;
+  --land-out: #1e1d1b;
+  --territory: #312f2c;
+  --m-dim: #1e1d1b;
+}
+
+[data-theme='dusk'] {
+  --ocean: #131217;
+  --ocean-2: #131217;
+  --land: #4a4551;
+  --land-hover: #5a5462;
+  --land-stroke: #665f6f;
+  --land-out: #27252c;
+  --territory: #3a3641;
+  --m-active: #d0bcff;
+  --m-dim: #27252c;
+}
+
+[data-theme='sepia'] {
+  /* an old paper atlas: pale sage sea, cream land, brown ink borders */
+  --ocean: #d3dbd2;
+  --ocean-2: #d3dbd2;
+  --graticule: rgba(87, 66, 40, 0.06);
+  --land: #f9f4ea;
+  --land-hover: #efe6d5;
+  --land-stroke: #b9a68a;
+  --land-out: #ece4d5;
+  --territory: #efe8da;
+  --dot-ring: rgba(51, 41, 31, 0.5);
+  --m-correct: #4f9a4b;
+  --m-missed: #cf4a33;
+  --m-target: #e0a114;
+  --m-active: #3d73a8;
+  --m-hint: #d9802a;
+  --m-dim: #ece4d5;
+}
+
 .map-wrap {
   position: relative;
   width: 100%;

@@ -1,4 +1,4 @@
-/** Settings modal: theme, sound, motion, default answer mode, reset. */
+/** Settings modal: theme, sound, motion, install, reset. */
 import { h } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import * as store from '../core/store.js';
@@ -6,8 +6,24 @@ import { modal, confirmDialog, toast } from '../core/fx.js';
 import { sfx } from '../core/sound.js';
 import { canInstall, isInstalled, promptInstall } from '../core/install.js';
 
+/**
+ * Themes (tokens in css/base.css, map palettes in css/map.css). Dark is the default. `bg` / `ink` only draw the
+ * little preview swatch and colour the phone's status bar.
+ */
+export const THEMES = [
+  { value: 'dark', label: 'Dark', scheme: 'dark', bg: '#1f2021', ink: '#a8c7fa' },
+  { value: 'light', label: 'Light', scheme: 'light', bg: '#f8f9fa', ink: '#0b57d0' },
+  { value: 'black', label: 'Black', scheme: 'dark', bg: '#000000', ink: '#a8c7fa' },
+  { value: 'dusk', label: 'Dusk', scheme: 'dark', bg: '#1d1b20', ink: '#d0bcff' },
+  { value: 'sepia', label: 'Sepia', scheme: 'light', bg: '#f4ede1', ink: '#8c5a2b' },
+];
+
 export function applyTheme(theme = store.setting('theme')) {
-  document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+  const t = THEMES.find((x) => x.value === theme) || THEMES[0];
+  const root = document.documentElement;
+  root.dataset.theme = t.value;
+  root.dataset.scheme = t.scheme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.bg);
 }
 export function applyMotion(motion = store.setting('motion')) {
   document.documentElement.dataset.motion = motion === 'reduced' ? 'reduced' : 'full';
@@ -22,7 +38,7 @@ function segmented(options, value, onChange) {
         render(o.value);
         onChange(o.value);
       },
-    }, o.icon ? icon(o.icon, { size: 15 }) : null, o.label)));
+    }, o.swatch ? h('span.theme-swatch', { style: o.swatch, 'aria-hidden': 'true' }) : null, o.icon ? icon(o.icon, { size: 15 }) : null, o.label)));
   };
   render(value);
   return wrap;
@@ -49,11 +65,14 @@ function installRow(row) {
 export function openSettings() {
   const row = (label, hint, control) => h('div.setting-row', h('div', h('div.setting-label', label), hint ? h('div.small.muted', hint) : null), control);
   const body = h('div.settings',
-    row('Theme', null, segmented([{ value: 'dark', label: 'Dark', icon: 'moon' }, { value: 'light', label: 'Light', icon: 'sun' }], store.setting('theme'), (v) => {
-      store.setSetting('theme', v);
-      applyTheme(v);
-    })),
-    row('Sound effects', 'Subtle chimes for answers and streaks', segmented([{ value: true, label: 'On', icon: 'volume' }, { value: false, label: 'Off', icon: 'volume-x' }], store.setting('sound'), (v) => {
+    h('div.setting-row.is-stacked',
+      h('div', h('div.setting-label', 'Theme'), h('div.small.muted', 'Each theme has its own map colours too.')),
+      segmented(THEMES.map((t) => ({ value: t.value, label: t.label, swatch: `--sw-bg:${t.bg};--sw-ink:${t.ink}` })),
+        THEMES.some((t) => t.value === store.setting('theme')) ? store.setting('theme') : 'dark', (v) => {
+          store.setSetting('theme', v);
+          applyTheme(v);
+        })),
+    row('Sound effects', 'Subtle chimes for answers and achievements', segmented([{ value: true, label: 'On', icon: 'volume' }, { value: false, label: 'Off', icon: 'volume-x' }], store.setting('sound'), (v) => {
       store.setSetting('sound', v);
       if (v) sfx.correct();
     })),
@@ -63,11 +82,11 @@ export function openSettings() {
     })),
     installRow(row),
     h('div.setting-row.danger-zone',
-      h('div', h('div.setting-label', 'Reset progress'), h('div.small.muted', 'Clears streaks, personal bests, review history and achievements on this device.')),
+      h('div', h('div.setting-label', 'Reset progress'), h('div.small.muted', 'Clears personal bests, review history and achievements on this device.')),
       h('button.btn.btn-danger.btn-sm', {
         type: 'button',
         onclick: async () => {
-          const ok = await confirmDialog({ title: 'Reset all progress?', message: 'This permanently deletes your streak, personal bests, review history and achievements. Settings are kept.', confirmLabel: 'Reset everything', danger: true });
+          const ok = await confirmDialog({ title: 'Reset all progress?', message: 'This permanently deletes your personal bests, review history and achievements. Settings are kept.', confirmLabel: 'Reset everything', danger: true });
           if (ok) {
             store.resetAll();
             toast({ msg: 'Progress reset. Fresh start!', icon: 'refresh' });

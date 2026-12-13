@@ -61,7 +61,7 @@ phase('Audit')
 const [code, ux, data, qa] = await parallel([
   () => agent(`Code review of ${focus}: hunt real bugs and CLAUDE.md contract violations across js/. Substantiated findings only. ${server}`,
     { agentType: 'code-reviewer', schema: FINDINGS, label: 'code', phase: 'Audit' }),
-  () => agent(`Design and UX audit of ${focus}. DO NOT EDIT FILES; this task is report-only. Screenshot the key screens in dark and light themes at 1440x900 and 390x844 with tools/shot.py. Report visual bugs, inconsistencies, confusing flows, weak learning feedback and copy issues, each with a concrete fix. ${server}`,
+  () => agent(`Design and UX audit of ${focus}. DO NOT EDIT FILES; this task is report-only. Screenshot the key screens in the dark (default) and light themes, plus one pass in black, dusk and sepia, at 1440x900 and 390x844 with tools/shot.py. Report visual bugs, inconsistencies, confusing flows, weak learning feedback and copy issues, each with a concrete fix. ${server}`,
     { agentType: 'ui-designer', schema: FINDINGS, label: 'ux', phase: 'Audit' }),
   () => agent('Data audit: check aliases, capitals, capital notes, display names and borders in tools/build_data.py and data/countries.json for factual errors or missing common alternatives. DO NOT EDIT OR REBUILD; this task is report-only, with the exact fix for each finding.',
     { agentType: 'data-curator', schema: FINDINGS, label: 'data', phase: 'Audit' }),

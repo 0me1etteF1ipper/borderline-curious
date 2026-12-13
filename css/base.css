@@ -32,22 +32,7 @@
   --shadow-2: 0 2px 6px 2px rgba(0, 0, 0, 0.22), 0 1px 2px rgba(0, 0, 0, 0.36);
   --halo: rgba(31, 32, 33, 0.88);
 
-  /* map */
-  --ocean: #1a2531;
-  --ocean-2: #1a2531;
-  --graticule: rgba(227, 227, 227, 0.035);
-  --land: #45484d;
-  --land-hover: #5a5e64;
-  --land-stroke: #2a2d31;
-  --land-out: #2a2d31;
-  --territory: #33363a;
-  --dot-ring: rgba(227, 227, 227, 0.5);
-  --m-correct: #81c995;
-  --m-missed: #f28b82;
-  --m-target: #fdd663;
-  --m-active: #a8c7fa;
-  --m-hint: #fcad70;
-  --m-dim: #2a2d31;
+  /* The map's own palette (sea, land, answer states) lives in css/map.css, one per theme. */
 
   --radius-sm: 10px;
   --radius: 14px;
@@ -85,22 +70,66 @@
   --shadow-1: 0 1px 2px rgba(60, 64, 67, 0.12);
   --shadow-2: 0 2px 6px 2px rgba(60, 64, 67, 0.15), 0 1px 2px rgba(60, 64, 67, 0.3);
   --halo: rgba(255, 255, 255, 0.9);
+}
 
-  --ocean: #d3e3f4;
-  --ocean-2: #d3e3f4;
-  --graticule: rgba(60, 64, 67, 0.06);
-  --land: #fafbfc;
-  --land-hover: #e8eaed;
-  --land-stroke: #b5bec9;
-  --land-out: #eef0f2;
-  --territory: #e9ecef;
-  --dot-ring: rgba(31, 31, 31, 0.5);
-  --m-correct: #34a853;
-  --m-missed: #ea4335;
-  --m-target: #fbbc04;
-  --m-active: #4285f4;
-  --m-hint: #fa7b17;
-  --m-dim: #eef0f2;
+/* More themes (Settings → Theme). Dark stays the default. Each one only restates what differs from Dark (or, for
+   the light-family Sepia, from Light); the map has its own palette per theme in css/map.css. data-scheme
+   ('dark' | 'light') on <html> lets rules target every light-family theme at once. */
+[data-theme='black'] {
+  /* True black for OLED phones */
+  --bg: #000000;
+  --bg-2: #000000;
+  --surface: #121212;
+  --surface-2: #1a1a1a;
+  --surface-3: #282828;
+  --border: rgba(255, 255, 255, 0.1);
+  --border-2: rgba(255, 255, 255, 0.18);
+  --halo: rgba(0, 0, 0, 0.88);
+}
+
+[data-theme='dusk'] {
+  /* Soft violet dark */
+  --bg: #1d1b20;
+  --bg-2: #19171c;
+  --surface: #26242a;
+  --surface-2: #2e2b33;
+  --surface-3: #3a3640;
+  --border: rgba(231, 224, 236, 0.09);
+  --border-2: rgba(231, 224, 236, 0.17);
+  --text: #e7e0ec;
+  --text-2: #cac4d0;
+  --muted: #9b94a4;
+  --accent: #d0bcff;
+  --accent-2: #efb8c8;
+  --info: #d0bcff;
+  --on-grad: #381e72;
+  --halo: rgba(29, 27, 32, 0.88);
+}
+
+[data-theme='sepia'] {
+  /* Warm paper, easy on the eyes */
+  color-scheme: light;
+  --bg: #f4ede1;
+  --bg-2: #eee5d6;
+  --surface: #fbf8f2;
+  --surface-2: #f2eadd;
+  --surface-3: #e7decd;
+  --border: rgba(87, 66, 40, 0.15);
+  --border-2: rgba(87, 66, 40, 0.28);
+  --text: #33291f;
+  --text-2: #54473a;
+  --muted: #7a6a58;
+  --accent: #8c5a2b;
+  --accent-2: #8a4f7d;
+  --info: #2f6690;
+  --good: #3e7b3a;
+  --bad: #b3381c;
+  --warn: #9a5b00;
+  --gold: #9a6400;
+  --on-grad: #fffaf2;
+  --shadow-1: 0 1px 2px rgba(87, 66, 40, 0.14);
+  --shadow-2: 0 2px 6px 2px rgba(87, 66, 40, 0.14), 0 1px 2px rgba(87, 66, 40, 0.28);
+  --halo: rgba(251, 248, 242, 0.9);
 }
 
 *,
@@ -332,13 +361,6 @@ body.in-quiz .topbar {
   font-weight: 500;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
-}
-
-.streak-pill {
-  color: var(--muted);
-}
-.streak-pill.is-lit {
-  color: var(--gold);
 }
 
 .goal-pill .goal-text {
