@@ -41,6 +41,9 @@ python3 tools/shot.py --nav "http://localhost:8000/#/play/flags?region=europe" -
   `tools/shot.py --nav http://localhost:8000/ --wait 2000 --cdp Page.getInstallabilityErrors`.
 - Grow the Map data: `python3 -I tools/build_pairs.py --report` rebuilds `data/pairs.json` (every nameable border
   pair and coastline-by-ocean) from `data/world.topo.json` + `data/countries.json`; re-run it after a data rebuild.
+- Silhouettes: `python3 -I tools/build_shapes.py --fetch <new_empty_dir>`, then `--build <raw_dir> . [--report]`
+  rebuilds `data/shapes.json` from Natural Earth 1:10m (Mercator, island rules in `SHAPE_RULES`). After changing the
+  rules, look at every country: render all of them on one page from `data/shapes.json` and check the screenshot.
 
 ## Git & collaboration
 
@@ -73,9 +76,9 @@ js/community/backend.js  async community data layer (LocalBackend on localStorag
 docs/COMMUNITY.md        how to put the community online (Supabase schema + RLS)
 docs/screenshots/        README images (WebP) + social-card.jpg (link previews; og:image in index.html)
 vendor/                  d3 + topojson-client (offline)
-data/                    countries.json, world.topo.json, pairs.json (generated, do not hand-edit) [data-curator]
+data/                    countries.json, world.topo.json, pairs.json, shapes.json (generated, do not hand-edit) [data-curator]
 assets/flags/<iso2>.svg  197 flag SVGs (flag-icons, MIT); assets/icons/ app icons (any + maskable, 192/512)
-tools/                   build_data.py [data-curator], build_pairs.py, serve.py, shot.py
+tools/                   build_data.py [data-curator], build_pairs.py, build_shapes.py, serve.py, shot.py
 ```
 
 **Parallel-work rule:** only edit files you own for the task. If you need a change in a `[core]` file, do NOT
@@ -92,6 +95,10 @@ Small helpers belong inside your own module.
   `.card`, `.chip`, `.badge`, `.segmented`, `.choices/.choice`, `.prompt-card`, `.reveal-card`, `.answer-field`,
   `.answer-input`, `.answer-feedback`, `.flag-xs|sm|md|lg`, `.hud-icon` + `.hue-*`, `.empty-state`, `.legend`.
   Prefix feature classes with the feature name (`.prompt-…`, `.atlas-…`) to avoid collisions.
+- **Look: calm and simple, like Chrome's own UI** (the user asked for this on 2026-12-13). Dark background `#1f2021`,
+  neutral grey surfaces, one soft blue accent, Google's muted signal colours, Google Sans, pill-shaped buttons, hairline
+  borders. **No neon, no gradients, no glows or coloured shadows**: `--grad`/`--grad-gold` are flat on purpose, and a
+  `.hue-*` is one soft tone used as a tonal tile (`.hud-icon`: 16% tint + coloured icon).
 - **Never depend on `requestAnimationFrame` for essential rendering or game logic.** Automation windows throttle
   rAF. Use it only for pure animation; use `setTimeout` or synchronous code for anything that must happen.
   `WorldMap` needs no layout and can be constructed synchronously.
@@ -121,7 +128,8 @@ Small helpers belong inside your own module.
   oceania`), `regionOf(key)`, `REGION_VIEWS`, `mapOptionsForRegion(key)` (Oceania is Pacific-centred),
   `flagUrl(c)`, `mainPolygon(c)`, `haversine(a,b)`, `bearing(a,b)`, `compass(deg)`, `compassLong(deg)`,
   `countryDistance(idA,idB)` (km between borders, 0 for neighbours), `pointToCountry(lonlat,id)`, `countryAt(lonlat)`,
-  `fmtArea`, `fmtPopulation`, `fmtKm`.
+  `fmtArea`, `fmtPopulation`, `fmtKm`. `loadShapes()` → Map id → `{ w, h, d, dots?, sparse? }` silhouettes from
+  `data/shapes.json` (fetched on first use; no entry for Vatican City, Monaco, San Marino, Nauru).
 - Matching (`js/core/match.js`) is forgiving but never guesses: case, accents, punctuation and spaces don't matter
   ("newzealand"), "and/the/of" are optional ("Bosnia Herzegovina"), abbreviations expand ("S Korea", "Dem Rep
   Congo", "Czech Rep", "Solomon Is", UK/USA/DRC/UAE/GB/RSA…), and "Congo"/"Korea" are shared by two countries.
@@ -130,7 +138,8 @@ Small helpers belong inside your own module.
   `canContinue()`, `fuzzy(text, pool) → {id, dist}|null` (one clearly-closest name, swapped letters count as one
   edit), `near(text, pool)` ("did you mean"), `suggest(text, pool, limit)`, `editDistance(a, b)`.
 - **Typing answers:** list-style modes MUST use `attachAnswerInput(input, {...})` from `js/quiz/answer-input.js`
-  (see typeall.js/borders.js). It handles instant accept, the "UK vs Ukraine" wait with a hint, absorbing the rest of
+  (see typeall.js/borders.js). It handles instant accept (also for names that start a longer one: "UK" counts at
+  once, and typing on into "Ukraine" carries over so Ukraine counts too), absorbing the rest of
   long names ("Czech" → "…Republic"), shared names, typo acceptance on Enter, and `explainNonCountry()` notes
   ("England is part of the United Kingdom", territories, historical states). Single-answer modes: correct if
   `matchAll(text)` includes the expected id, else try `fuzzy(text)` on Enter, else `explainNonCountry` / `near`.
@@ -198,8 +207,9 @@ Use `history.replaceState(null, '', '#/atlas/FRA')` to update the URL without re
 - `flag`: a big flag (`.flag-lg`) → name the country. `capital`: "What is the capital of X?" with a flag-sm →
   answer the capital (type: `geo.capitalMatcher.match(text, new Set([id]))`; choice: 4 capitals); the reveal shows
   `capitalNote` and a small WorldMap with `addMarker(capitalPos, {cls:'capital', label})`. `shape`: the country
-  silhouette (own small SVG: `d3.geoAzimuthalEqualArea().rotate([-lon,-lat]).fitExtent` over its significant
-  polygons, meaning area ≥ 4% of the largest and within ~2500 km), filled with a hue gradient → name it.
+  silhouette as it looks on a flat (Mercator) map, from `loadShapes()` (tools/build_shapes.py), one flat hue fill
+  → name it. Shape, daily and review quizzes wait for the file; if it can't load, Shapes says so (Try again) and the
+  others skip shape questions.
   `mapid`: a persistent WorldMap with the target in state `target`, `zoomToCountry(id, {context: 3})` → name it.
   `mixed` (daily challenge, `config.daily`): 10 questions from `dailyRng('daily')` over the world, cycling
   flag/capital/mapid/shape, choice mode. `review`: questions from `store.dueItems` + `store.weakItems` across

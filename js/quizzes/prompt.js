@@ -1,11 +1,11 @@
-/* global d3 */
 /**
  * Engine: prompt — one question at a time, answered by typing or by picking one of four choices.
  *
  * Variants (config.variant):
  *   flag     a big flag → name the country                      (skill 'flag')
  *   capital  "What is the capital of X?" → name the capital     (skill 'capital'); the reveal shows a mini map
- *   shape    the country's silhouette → name it                 (skill 'shape'); Tuvalu has no shape and is skipped
+ *   shape    the country's silhouette → name it                 (skill 'shape'); outlines from data/shapes.json
+ *            (flat Mercator map); Vatican City, Monaco, San Marino and Nauru have none and are skipped
  *   mapid    a country glows on a persistent WorldMap → name it  (skill 'map')
  *   mixed    Daily Challenge: 10 world questions from dailyRng('daily'), cycling flag/capital/mapid/shape, choice mode
  *   review   Smart Review: due + weak items across skills (max 15); with config.ids each id's weakest skill;
@@ -20,7 +20,7 @@
  */
 import { h, svg } from '../core/dom.js';
 import { icon } from '../core/icons.js';
-import { geo, countriesIn, flagUrl, mapOptionsForRegion, haversine, fmtArea, fmtPopulation } from '../core/data.js';
+import { geo, countriesIn, flagUrl, mapOptionsForRegion, loadShapes, fmtArea, fmtPopulation } from '../core/data.js';
 import { WorldMap } from '../map/worldmap.js';
 import { editDistance, norm } from '../core/match.js';
 import { explainNonCountry } from '../quiz/answer-input.js';
@@ -46,19 +46,12 @@ const KICKER = {
   mapid: ['map-pin', 'On the map'],
 };
 
-const SHAPE_KEEP_KM = 3000; // parts this far from the main landmass are left out (Alaska, French Guiana, far atolls)
-const SHAPE_MIN_POINTS = 10; // outlines coarser than this are just boxes in the source data (Vatican, Monaco…)
-
-const polygonsOf = (c) => (c.feature.geometry.type === 'Polygon' ? [c.feature.geometry.coordinates] : c.feature.geometry.coordinates);
-const SHAPE_SPARSE = 0.003; // main island under 0.3% of the box after fitting → an atoll nation
-const SHAPE_DOT_PX = 10; // parts smaller than this in the 320×240 silhouette also get a dot so atolls stay visible
-const shapeCache = new Map();
-/** Can this country be drawn as a recognisable silhouette? (Tuvalu has no shape; microstates are a handful of points.) */
-function hasShape(c) {
-  if (!c.feature || c.hasShape === false) return false;
-  if (!shapeCache.has(c.id)) shapeCache.set(c.id, polygonsOf(c).reduce((n, poly) => n + poly[0].length, 0) >= SHAPE_MIN_POINTS);
-  return shapeCache.get(c.id);
-}
+// Silhouettes come from data/shapes.json (tools/build_shapes.py: Natural Earth 1:10m outlines on the familiar flat
+// Mercator map), fetched the first time a quiz needs them. Vatican City, Monaco, San Marino and Nauru are too small
+// to have an outline worth drawing, so they never get a shape question.
+const NEEDS_SHAPES = new Set(['shape', 'mixed', 'review']);
+let SHAPES = null; // Map id → { w, h, d, dots?, sparse? } once loaded
+const hasShape = (c) => !!(SHAPES && SHAPES.has(c.id));
 
 /* ------------------------------------------------------------------ question building */
 
@@ -75,7 +68,8 @@ function dailyQuestions(rand) {
   const used = new Set();
   const out = [];
   for (let i = 0; i < DAILY_COUNT; i++) {
-    const variant = MIXED_CYCLE[i % MIXED_CYCLE.length];
+    let variant = MIXED_CYCLE[i % MIXED_CYCLE.length];
+    if (variant === 'shape' && !SHAPES) variant = 'mapid'; // outlines could not load (offline): ask it on the map
     const c = order.find((x) => !used.has(x.id) && (variant !== 'shape' || hasShape(x)));
     if (!c) break;
     used.add(c.id);
@@ -271,58 +265,67 @@ function judge(text, q) {
 
 /* ------------------------------------------------------------------ silhouette */
 
-let shapeUid = 0;
-
 /**
- * The country's significant polygons (≥ 4% of the largest and roughly within 2500–3000 km of it, so Indonesia keeps
- * New Guinea while Alaska stays out) in an equal-area view centred on them. Atolls too small to see become dots.
+ * The country's outline as it looks on a flat map (Mercator, centred on the country): islands that belong with it
+ * are kept, far-flung ones (Alaska, the Canaries, French Guiana) left out. Atoll nations add dots for islands too
+ * small to see. The path sits in a box whose longest side is 1000; the frame around it is 4:3.
  */
 function silhouette(c) {
-  const W = 320;
-  const H = 240;
-  const PAD = 12;
-  const parts = polygonsOf(c).map((coords) => {
-    const p = { type: 'Polygon', coordinates: coords };
-    return { coords, area: d3.geoArea(p), center: d3.geoCentroid(p) };
-  });
-  const main = parts.reduce((a, b) => (b.area > a.area ? b : a));
-  const near = parts.filter((p) => haversine(p.center, main.center) <= SHAPE_KEEP_KM);
-  const fit = (list) => {
-    const feature = { type: 'Feature', properties: {}, geometry: { type: 'MultiPolygon', coordinates: list.map((p) => p.coords) } };
-    const [lon, lat] = d3.geoCentroid(feature);
-    const projection = d3.geoAzimuthalEqualArea().rotate([-lon, -lat]).fitExtent([[PAD, PAD], [W - PAD, H - PAD]], feature);
-    return { list, feature, projection, path: d3.geoPath(projection) };
+  const s = SHAPES.get(c.id);
+  const pad = Math.max(s.w, (s.h * 4) / 3) * 0.045;
+  const vw = s.w + 2 * pad;
+  const vh = s.h + 2 * pad;
+  const r = Math.max(vw / 320, vh / 240) * (s.sparse ? 4.5 : 3.5); // dot radius ≈ 4 px at quiz size
+  return svg('svg', { class: 'prompt-shape-svg', viewBox: `${-pad} ${-pad} ${vw} ${vh}`, role: 'img', 'aria-label': 'Country silhouette' },
+    s.d ? svg('path', { class: s.sparse ? 'prompt-shape-path is-sparse' : 'prompt-shape-path', d: s.d, 'fill-rule': 'evenodd' }) : null,
+    (s.dots || []).map(([x, y]) => svg('circle', { class: 'prompt-shape-dot', cx: x, cy: y, r: r.toFixed(1) })));
+}
+
+/** Shape quizzes wait for data/shapes.json; if it can't load, shape questions are skipped (or explained). */
+function whenShapesReady(stage, ctx) {
+  let destroyed = false;
+  let game = null;
+  const holder = h('div.prompt.prompt-empty');
+  stage.append(holder);
+  const boot = () => {
+    holder.replaceChildren(h('div.empty-state', h('p.muted', { role: 'status' }, 'Loading country shapes…')));
+    loadShapes().then((shapes) => {
+      SHAPES = shapes;
+      if (destroyed) return;
+      holder.remove();
+      game = engine.start(stage, ctx);
+    }, () => {
+      if (destroyed) return;
+      if (ctx.config.variant !== 'shape') {
+        // Daily Challenge / Smart Review still work without outlines: those questions use the other skills.
+        holder.remove();
+        game = engine.start(stage, { ...ctx, noShapes: true });
+        return;
+      }
+      holder.replaceChildren(h('div.empty-state',
+        h(`div.hud-icon.hue-${ctx.quiz.hue}`, icon(ctx.quiz.icon, { size: 22 })),
+        h('h2', 'The country shapes could not load'),
+        h('p.muted', 'Check your connection, then try again.'),
+        h('button.btn.btn-primary', { type: 'button', onclick: boot }, icon('refresh', { size: 16 }), 'Try again')));
+    });
   };
-  let view = fit(near.filter((p) => p.area >= main.area * 0.04));
-  // Atoll nations (Kiribati, Maldives, Marshall Islands, Palau, Tonga…): even the main island is a speck once the
-  // group is fitted. Keep every island in range and draw them bold so the pattern of the group shows.
-  const sparse = view.path.area({ type: 'Polygon', coordinates: main.coords }) / (W * H) < SHAPE_SPARSE;
-  if (sparse) view = fit(near);
-  const { list, feature, projection, path } = view;
-  const gid = `prompt-shape-grad-${++shapeUid}`;
-  const fill = `url(#${gid})`;
-  const dots = list
-    .filter((p) => {
-      const [[x0, y0], [x1, y1]] = path.bounds({ type: 'Polygon', coordinates: p.coords });
-      return Math.max(x1 - x0, y1 - y0) < SHAPE_DOT_PX;
-    })
-    .map((p) => projection(p.center))
-    .filter(Boolean)
-    .map(([x, y]) => svg('circle', { class: 'prompt-shape-dot', cx: x.toFixed(1), cy: y.toFixed(1), r: sparse ? 5 : 3.5, fill }));
-  return svg('svg', { class: 'prompt-shape-svg', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Country silhouette' },
-    svg('defs', {},
-      svg('linearGradient', { id: gid, x1: '0', y1: '0', x2: '1', y2: '1' },
-        svg('stop', { offset: '0', class: 'prompt-stop-a' }),
-        svg('stop', { offset: '1', class: 'prompt-stop-b' }))),
-    svg('path', { class: sparse ? 'prompt-shape-path is-sparse' : 'prompt-shape-path', d: path(feature), fill }),
-    dots);
+  boot();
+  return {
+    destroy() {
+      destroyed = true;
+      if (game) game.destroy();
+      game = null;
+    },
+  };
 }
 
 /* ------------------------------------------------------------------ engine */
 
-export default {
-  start(stage, { quiz, config, session }) {
+const engine = {
+  start(stage, ctx) {
+    const { quiz, config, session } = ctx;
     const variant = config.variant || 'flag';
+    if (NEEDS_SHAPES.has(variant) && !SHAPES && !ctx.noShapes) return whenShapesReady(stage, ctx);
     const isDaily = variant === 'mixed';
     const rand = isDaily ? dailyRng('daily') : mulberry32(config.seed);
     const mode = isDaily ? 'choice' : config.mode === 'type' ? 'type' : 'choice';
@@ -339,7 +342,7 @@ export default {
           h(`div.hud-icon.hue-${quiz.hue}`, icon(quiz.icon, { size: 22 })),
           h('h2', 'No questions to ask here'),
           h('p.muted', variant === 'shape'
-            ? 'None of these countries has an outline we can draw (Tuvalu and the smallest microstates are too tiny). Try another region.'
+            ? 'None of these countries has an outline we can draw (Vatican City, Monaco, San Marino and Nauru are too tiny). Try another region.'
             : 'This selection has no countries in it. Pick a region and try again.'),
           h('a.btn.btn-primary', { href: '#/' }, icon('home', { size: 16 }), 'Back to quizzes'))));
       return { destroy() {} };
@@ -750,3 +753,5 @@ export default {
     };
   },
 };
+
+export default engine;

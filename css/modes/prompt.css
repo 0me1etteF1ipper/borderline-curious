@@ -82,7 +82,7 @@
 }
 .prompt-question {
   margin: 0;
-  font: 700 clamp(20px, 2.2vw, 28px) / 1.25 var(--font-display);
+  font: 500 clamp(20px, 2.2vw, 28px) / 1.25 var(--font-display);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
@@ -109,10 +109,8 @@
   width: 100%;
   max-width: 360px;
   aspect-ratio: 4 / 3;
-  border-radius: 18px;
-  background:
-    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--hue-b) 16%, transparent), transparent 70%),
-    var(--surface-2);
+  border-radius: 16px;
+  background: var(--surface-2);
   border: 1px solid var(--border);
 }
 .prompt-shape-svg {
@@ -121,17 +119,13 @@
   height: 100%;
   overflow: visible;
 }
-.prompt-stop-a {
-  stop-color: var(--hue-a);
-}
-.prompt-stop-b {
-  stop-color: var(--hue-b);
-}
+/* The outline is a flat fill (data/shapes.json, Mercator); strokes stay 1 px whatever the country's size. */
 .prompt-shape-path {
-  stroke: color-mix(in srgb, var(--hue-b) 70%, var(--text));
-  stroke-width: 1.2;
+  fill: var(--hue-b, var(--accent));
+  stroke: var(--hue-b, var(--accent));
+  stroke-width: 0.6;
   stroke-linejoin: round;
-  filter: drop-shadow(0 10px 18px color-mix(in srgb, var(--hue-b) 35%, transparent));
+  vector-effect: non-scaling-stroke;
   transform-box: fill-box;
   transform-origin: center;
   animation: prompt-shape-in 0.55s cubic-bezier(0.2, 1.2, 0.4, 1) both;
@@ -140,12 +134,10 @@
   animation: bump 0.45s ease;
 }
 .prompt-shape-path.is-sparse {
-  stroke: color-mix(in srgb, var(--hue-b) 80%, var(--hue-a));
-  stroke-width: 6;
+  stroke-width: 2.5;
 }
 .prompt-shape-dot {
-  stroke: color-mix(in srgb, var(--hue-b) 70%, var(--text));
-  stroke-width: 1;
+  fill: var(--hue-b, var(--accent));
   animation: pop 0.4s ease both;
   transform-box: fill-box;
   transform-origin: center;
@@ -216,7 +208,7 @@
 }
 .prompt-progress-text {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -307,11 +299,9 @@
 }
 .prompt-reveal.is-good .prompt-reveal-icon {
   background: var(--good);
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--good) 40%, transparent);
 }
 .prompt-reveal.is-bad .prompt-reveal-icon {
   background: var(--bad);
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--bad) 35%, transparent);
 }
 .prompt-reveal-body {
   display: grid;
@@ -319,7 +309,7 @@
   min-width: 0;
 }
 .prompt-reveal-title {
-  font: 700 17px/1.2 var(--font-display);
+  font: 500 17px/1.2 var(--font-display);
 }
 .prompt-reveal.is-good .prompt-reveal-title {
   color: var(--good);

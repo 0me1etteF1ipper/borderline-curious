@@ -61,7 +61,7 @@ export function showResults(root, payload, { quiz, onRetry, onPractice, onHome }
     ? h('section.card.ach-card',
         h('div.card-kicker', icon('award', { size: 14 }), 'Achievements unlocked'),
         summary.unlocked.map((a) => h('div.ach-row',
-          h('div.ach-medal', { style: { '--tier': TIER_COLORS[a.tier] || '#fbbf24' } }, icon(a.icon, { size: 20 })),
+          h('div.ach-medal', { style: { '--tier': TIER_COLORS[a.tier] || '#fdd663' } }, icon(a.icon, { size: 20 })),
           h('div', h('div.ach-title', a.title), h('div.small.muted', a.desc)))))
     : null;
 

@@ -36,7 +36,7 @@
   gap: 8px;
 }
 .lists-count {
-  font: 700 15px var(--font-display);
+  font: 500 15px var(--font-display);
   font-variant-numeric: tabular-nums;
 }
 .lists-bar {
@@ -92,7 +92,7 @@
   font-size: 13px;
 }
 .lists-slot-rank {
-  font: 700 12px var(--font-display);
+  font: 500 12px var(--font-display);
   color: var(--muted);
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -102,7 +102,7 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-weight: 700;
+  font-weight: 500;
 }
 .lists-slot-blank {
   display: block;
@@ -147,7 +147,7 @@
   justify-content: space-between;
   align-items: baseline;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--text-2);
 }
 .lists-pairs {
@@ -177,7 +177,7 @@
   border-radius: 8px;
   background: var(--grad);
   color: var(--on-grad);
-  font: 700 13px var(--font-display);
+  font: 500 13px var(--font-display);
   letter-spacing: 0.06em;
 }
 .lists-pair.is-empty {

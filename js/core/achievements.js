@@ -42,4 +42,4 @@ export const ACHIEVEMENTS = [
     check: (s) => Object.keys(s.atlasSeen || {}).length >= 25 },
 ];
 
-export const TIER_COLORS = { bronze: '#d97706', silver: '#94a3b8', gold: '#fbbf24', platinum: '#5eead4' };
+export const TIER_COLORS = { bronze: '#e8a26d', silver: '#bdc1c6', gold: '#fdd663', platinum: '#a8c7fa' };

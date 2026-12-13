@@ -97,7 +97,7 @@
   border-radius: 10px;
   color: var(--text-2);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
   transition: background 0.15s, color 0.15s;
@@ -124,7 +124,7 @@
   background: var(--surface-3);
   color: var(--text-2);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 500;
 }
 .social-badge.is-hot {
   background: var(--bad);
@@ -291,7 +291,7 @@
   background: var(--surface);
   color: var(--text);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   transition: border-color 0.15s, transform 0.12s;
 }
@@ -326,7 +326,7 @@
 .social-label {
   color: var(--text-2);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
 }
 .social-input-wrap {
   position: relative;
@@ -377,7 +377,7 @@
   margin: 0;
   color: var(--bad);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .social-err:empty {
   display: none;
@@ -431,7 +431,7 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--hue-a), var(--hue-b));
+  background: var(--hue-b);
   border: 3px solid var(--surface);
   box-shadow: 0 0 0 1.5px var(--border-2);
   transition: transform 0.12s, box-shadow 0.15s;
@@ -651,7 +651,7 @@
 .social-member-name {
   flex: 1;
   min-width: 0;
-  font-weight: 600;
+  font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -685,7 +685,7 @@
 }
 .social-gquiz-body a {
   color: var(--text);
-  font-weight: 600;
+  font-weight: 500;
   font-size: 14px;
   text-decoration: none;
   overflow: hidden;
@@ -768,7 +768,7 @@
 }
 .social-conv.is-unread .social-conv-last {
   color: var(--text);
-  font-weight: 600;
+  font-weight: 500;
 }
 .social-conv .social-badge {
   background: var(--accent);
@@ -890,7 +890,7 @@
   animation: pop 0.3s ease both;
 }
 .social-profile-name {
-  font: 700 20px var(--font-display);
+  font: 500 20px var(--font-display);
   overflow-wrap: anywhere;
 }
 .social-profile-preview p {
@@ -944,7 +944,7 @@
   color: var(--accent);
 }
 .social-stat-value {
-  font: 700 17px var(--font-display);
+  font: 500 17px var(--font-display);
 }
 .social-stat-label {
   color: var(--muted);

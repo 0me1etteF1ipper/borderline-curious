@@ -115,7 +115,7 @@
   box-shadow: inset 3px 0 0 var(--accent);
 }
 .atlas-opt-name {
-  font-weight: 600;
+  font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -227,7 +227,7 @@
   background: color-mix(in srgb, var(--surface) 86%, transparent);
   backdrop-filter: blur(8px);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-2);
   pointer-events: none;
   animation: atlas-pop 0.25s ease-out;
@@ -280,8 +280,7 @@
   overflow: hidden;
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0)), var(--surface);
-  box-shadow: var(--shadow-1);
+  background: var(--surface);
 }
 .atlas-panel-body {
   flex: 1 1 auto;
@@ -315,7 +314,7 @@
 
 .atlas-title {
   margin: 0;
-  font: 700 26px/1.1 var(--font-display);
+  font: 500 26px/1.1 var(--font-display);
   letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
@@ -340,13 +339,13 @@
 }
 .atlas-label {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--muted);
 }
 .atlas-value {
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.35;
 }
 .atlas-sub {
@@ -375,11 +374,11 @@
   z-index: -1;
   background-size: cover;
   background-position: center;
-  filter: blur(34px) saturate(1.3);
-  opacity: 0.4;
+  filter: blur(40px) saturate(0.7);
+  opacity: 0.16;
 }
 [data-theme='light'] .atlas-head-bg {
-  opacity: 0.3;
+  opacity: 0.14;
 }
 .atlas-head::after {
   content: '';
@@ -389,7 +388,7 @@
   background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 25%, transparent), var(--surface) 98%);
 }
 .atlas-head.is-plain::after {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent-2) 14%, transparent), transparent 70%);
+  background: transparent;
 }
 .atlas-head-row {
   display: flex;
@@ -400,8 +399,8 @@
 .atlas-flag {
   width: 116px;
   max-width: 116px;
-  border-radius: 10px;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 12px 28px rgba(0, 0, 0, 0.35);
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--border-2);
 }
 .atlas-names {
   min-width: 0;
@@ -430,12 +429,12 @@
   align-items: flex-start;
   padding: 14px 16px;
   border-radius: var(--radius);
-  border: 1px solid color-mix(in srgb, var(--m-missed) 28%, var(--border));
-  background: linear-gradient(135deg, color-mix(in srgb, var(--m-missed) 9%, transparent), transparent 70%), var(--surface-2);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
 }
 .atlas-capital-name {
-  font: 700 21px/1.2 var(--font-display);
-  letter-spacing: -0.02em;
+  font: 500 21px/1.2 var(--font-display);
+  letter-spacing: 0;
 }
 .atlas-capital .atlas-note {
   margin-top: 4px;
@@ -484,12 +483,12 @@
 }
 .atlas-rank {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
 .atlas-stat .atlas-value {
-  font: 700 18px/1.3 var(--font-display);
+  font: 500 18px/1.3 var(--font-display);
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
@@ -542,7 +541,7 @@
   background: var(--surface-2);
   border: 1px solid var(--border);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text);
 }
 .atlas-code {
@@ -701,7 +700,7 @@
   border-radius: 12px;
   background: transparent;
   color: var(--text);
-  font: 600 14.5px var(--font);
+  font: 500 14.5px var(--font);
   text-align: left;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
@@ -742,7 +741,7 @@
   padding: 12px 14px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 9%, transparent), color-mix(in srgb, var(--accent-2) 9%, transparent)), var(--surface-2);
+  background: var(--surface-2);
   color: var(--text);
   text-align: left;
   cursor: pointer;
@@ -759,7 +758,7 @@
   min-width: 0;
 }
 .atlas-spot-name {
-  font: 700 18px/1.25 var(--font-display);
+  font: 500 18px/1.25 var(--font-display);
 }
 .atlas-tips {
   display: flex;

@@ -30,7 +30,7 @@
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -39,7 +39,7 @@
   display: flex;
   justify-content: space-between;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
 }
 .group-count {
   color: var(--muted);
@@ -75,7 +75,7 @@
   border-radius: 8px;
   background: var(--surface-2);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   animation: pop 0.3s ease both;
 }
 

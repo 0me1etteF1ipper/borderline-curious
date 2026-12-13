@@ -87,7 +87,7 @@ async function warmCache(warm) {
     });
     await Promise.allSettled([...new Set(loaded)].map((u) => fetch(u)));
     if (warm) await Promise.allSettled(warm());
-    const once = ['data/countries.json', 'data/world.topo.json', 'data/pairs.json', 'assets/icons/icon-192.png',
+    const once = ['data/countries.json', 'data/world.topo.json', 'data/pairs.json', 'data/shapes.json', 'assets/icons/icon-192.png',
       ...geo.countries.map((c) => flagUrl(c))];
     for (let i = 0; i < once.length; i += 12) {
       const batch = once.slice(i, i + 12);

@@ -29,15 +29,6 @@
   background: var(--surface);
   border: 1px solid var(--border);
 }
-.community-head::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(520px 220px at 0% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
-    radial-gradient(420px 200px at 100% 100%, color-mix(in srgb, var(--accent-2) 16%, transparent), transparent 70%);
-}
 .community-head > * {
   position: relative;
 }
@@ -164,27 +155,18 @@
   color: var(--text);
   text-decoration: none;
   animation: fade-up 0.4s ease both;
-  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.community-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(360px 140px at 0% 0%, color-mix(in srgb, var(--hue-b) 14%, transparent), transparent 70%);
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 .community-card > * {
   position: relative;
 }
 .community-card:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--hue-b) 55%, transparent);
-  box-shadow: 0 12px 28px color-mix(in srgb, var(--hue-b) 20%, transparent);
+  background: color-mix(in srgb, var(--text) 4%, var(--surface));
+  border-color: var(--border-2);
 }
 .community-card.is-big {
   padding: 18px;
   gap: 14px;
-  border-color: color-mix(in srgb, var(--hue-b) 30%, var(--border));
 }
 .community-card-top {
   display: flex;
@@ -197,13 +179,12 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 13px;
-  background: linear-gradient(135deg, var(--hue-a), var(--hue-b));
-  color: #0b1020;
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--hue-b) 32%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--hue-b) 16%, transparent);
+  color: var(--hue-b);
 }
 .community-glyph {
-  font: 700 22px var(--font-display);
+  font: 500 22px var(--font-display);
   line-height: 1;
 }
 .community-card-title {
@@ -230,7 +211,7 @@
   align-items: center;
   gap: 5px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -248,7 +229,7 @@
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
 }
 .community-best.has-best {
@@ -262,7 +243,7 @@
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--accent);
 }
 .community-card:hover .community-play {

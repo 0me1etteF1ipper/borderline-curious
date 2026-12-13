@@ -11,24 +11,24 @@
   justify-content: center;
   gap: 8px;
   height: 40px;
-  padding: 0 16px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border-2);
+  background: transparent;
   color: var(--text);
-  font: 600 14px/1 var(--font);
+  font: 500 14px/1 var(--font-display);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
-  transition: transform 0.12s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease, filter 0.2s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
 }
 .btn:hover {
-  background: var(--surface-3);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
   border-color: var(--border-2);
 }
 .btn:active {
-  transform: translateY(1px) scale(0.98);
+  background: color-mix(in srgb, var(--text) 11%, transparent);
 }
 .btn[disabled],
 .btn.is-disabled {
@@ -37,36 +37,37 @@
 }
 
 .btn-primary {
-  background: var(--grad);
+  background: var(--accent);
   color: var(--on-grad);
-  border: 0;
-  box-shadow: 0 8px 24px rgba(96, 165, 250, 0.28);
+  border: 1px solid transparent;
 }
 .btn-primary:hover {
-  background: var(--grad);
-  filter: brightness(1.07);
-  box-shadow: 0 10px 30px rgba(96, 165, 250, 0.42);
-  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--accent) 90%, var(--text));
+  border-color: transparent;
+  box-shadow: var(--shadow-1);
+}
+.btn-primary:active {
+  background: color-mix(in srgb, var(--accent) 84%, var(--text));
 }
 
 .btn-secondary {
-  background: color-mix(in srgb, var(--accent) 13%, var(--surface-2));
-  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-color: transparent;
+  color: var(--text);
 }
 .btn-secondary:hover {
-  background: color-mix(in srgb, var(--accent) 20%, var(--surface-2));
+  background: color-mix(in srgb, var(--accent) 21%, transparent);
+  border-color: transparent;
 }
 
 .btn-gold {
-  background: var(--grad-gold);
-  color: #2a1700;
-  border: 0;
-  box-shadow: 0 8px 22px rgba(245, 158, 11, 0.3);
+  background: color-mix(in srgb, var(--gold) 18%, transparent);
+  color: var(--text);
+  border-color: transparent;
 }
 .btn-gold:hover {
-  background: var(--grad-gold);
-  filter: brightness(1.06);
-  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--gold) 26%, transparent);
+  border-color: transparent;
 }
 
 .btn-ghost {
@@ -74,13 +75,13 @@
   border-color: transparent;
 }
 .btn-ghost:hover {
-  background: var(--surface-2);
-  border-color: var(--border);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  border-color: transparent;
 }
 
 .btn-danger {
-  background: color-mix(in srgb, var(--bad) 14%, transparent);
-  border-color: color-mix(in srgb, var(--bad) 40%, transparent);
+  background: transparent;
+  border-color: color-mix(in srgb, var(--bad) 45%, transparent);
   color: var(--bad);
 }
 .btn-danger:hover {
@@ -91,13 +92,11 @@
   height: 34px;
   padding: 0 12px;
   font-size: 13px;
-  border-radius: 10px;
 }
 .btn-lg {
   height: 48px;
-  padding: 0 22px;
+  padding: 0 24px;
   font-size: 15px;
-  border-radius: 14px;
 }
 .btn-icon {
   width: 40px;
@@ -110,11 +109,10 @@
 /* --------------------------------------------------------------- cards */
 
 .card {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0)), var(--surface);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 20px;
-  box-shadow: var(--shadow-1);
 }
 
 .card-kicker {
@@ -123,8 +121,8 @@
   gap: 8px;
   margin-bottom: 10px;
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-weight: 500;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -137,12 +135,12 @@
   gap: 6px;
   height: 30px;
   padding: 0 12px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  border: 1px solid var(--border-2);
   color: var(--text-2);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
 button.chip {
@@ -151,7 +149,7 @@ button.chip {
 }
 button.chip:hover {
   color: var(--text);
-  border-color: var(--border-2);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
 }
 .chip-strong {
   color: var(--text);
@@ -164,7 +162,7 @@ button.chip:hover {
   background: var(--surface-2);
   color: var(--muted);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -179,7 +177,7 @@ button.chip:hover {
   border: 1px solid var(--border);
   color: var(--text-2);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
 }
 .badge-gold {
   background: color-mix(in srgb, var(--gold) 14%, transparent);
@@ -209,21 +207,35 @@ kbd {
   background: var(--surface-3);
   border: 1px solid var(--border-2);
   border-bottom-width: 2px;
-  font: 600 12px var(--font);
+  font: 500 12px var(--font);
   color: var(--text);
 }
 
 /* --------------------------------------------------------------- hues (icon tiles) */
 
-.hue-teal { --hue-a: #99f6e4; --hue-b: #14b8a6; }
-.hue-blue { --hue-a: #bfdbfe; --hue-b: #3b82f6; }
-.hue-amber { --hue-a: #fde68a; --hue-b: #f59e0b; }
-.hue-rose { --hue-a: #fecdd3; --hue-b: #f43f5e; }
-.hue-violet { --hue-a: #ddd6fe; --hue-b: #8b5cf6; }
-.hue-lime { --hue-a: #d9f99d; --hue-b: #65a30d; }
-.hue-orange { --hue-a: #fed7aa; --hue-b: #f97316; }
-.hue-pink { --hue-a: #fbcfe8; --hue-b: #ec4899; }
-.hue-gold { --hue-a: #fef08a; --hue-b: #f59e0b; }
+/* Each hue is one soft Google tone (light on dark, deeper on light). --hue-a and --hue-b are kept for older rules
+   and are the same colour, so nothing draws a gradient. */
+.hue-teal { --hue-b: #78d9ec; }
+.hue-blue { --hue-b: #a8c7fa; }
+.hue-amber { --hue-b: #fdd663; }
+.hue-rose { --hue-b: #f28b82; }
+.hue-violet { --hue-b: #d7aefb; }
+.hue-lime { --hue-b: #81c995; }
+.hue-orange { --hue-b: #fcad70; }
+.hue-pink { --hue-b: #ff8bcb; }
+.hue-gold { --hue-b: #fdd663; }
+[data-theme='light'] .hue-teal { --hue-b: #007b83; }
+[data-theme='light'] .hue-blue { --hue-b: #0b57d0; }
+[data-theme='light'] .hue-amber { --hue-b: #b06000; }
+[data-theme='light'] .hue-rose { --hue-b: #c5221f; }
+[data-theme='light'] .hue-violet { --hue-b: #8430ce; }
+[data-theme='light'] .hue-lime { --hue-b: #137333; }
+[data-theme='light'] .hue-orange { --hue-b: #c26401; }
+[data-theme='light'] .hue-pink { --hue-b: #b80672; }
+[data-theme='light'] .hue-gold { --hue-b: #b06000; }
+[class*='hue-'] {
+  --hue-a: var(--hue-b);
+}
 
 .hud-icon,
 .qc-icon,
@@ -233,10 +245,9 @@ kbd {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 13px;
-  background: linear-gradient(135deg, var(--hue-a, #99f6e4), var(--hue-b, #14b8a6));
-  color: #0b1020;
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--hue-b, #14b8a6) 35%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--hue-b, var(--accent)) 16%, transparent);
+  color: var(--hue-b, var(--accent));
 }
 
 /* --------------------------------------------------------------- segmented */
@@ -245,33 +256,32 @@ kbd {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 4px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  padding: 3px;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px solid var(--border-2);
 }
 .seg {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   height: 32px;
-  padding: 0 12px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 999px;
   background: transparent;
   color: var(--text-2);
-  font: 600 13px var(--font);
+  font: 500 13px var(--font-display);
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
 .seg:hover {
-  background: var(--surface-3);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
   color: var(--text);
 }
 .seg.active {
-  background: var(--surface);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
   color: var(--text);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), inset 0 0 0 1px var(--border-2);
 }
 .seg.active .icon {
   color: var(--accent);
@@ -289,7 +299,7 @@ kbd {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--grad);
+  background: var(--accent);
   transition: width 1s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -303,7 +313,7 @@ kbd {
   flex: none;
   object-fit: cover;
   background: var(--surface-3);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 2px 6px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 0 0 1px var(--border);
 }
 .flag-xs {
   width: 18px;
@@ -326,7 +336,7 @@ kbd {
   aspect-ratio: 4 / 3;
   height: auto;
   border-radius: 14px;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 18px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow-1);
 }
 
 /* --------------------------------------------------------------- modal */
@@ -338,9 +348,7 @@ kbd {
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(3, 6, 15, 0.55);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(0, 0, 0, 0.5);
   opacity: 0;
   transition: opacity 0.2s ease;
 }
@@ -396,7 +404,7 @@ kbd {
 .setup-label {
   margin-bottom: 8px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -423,7 +431,7 @@ kbd {
   border-bottom: 1px solid var(--border);
 }
 .setting-label {
-  font-weight: 600;
+  font-weight: 500;
 }
 .danger-zone {
   border-bottom: 0;
@@ -498,7 +506,7 @@ kbd {
   color: var(--bad);
 }
 .toast-title {
-  font-weight: 700;
+  font-weight: 500;
 }
 .toast-msg {
   font-size: 13px;
@@ -520,9 +528,8 @@ kbd {
 .float-text {
   position: fixed;
   transform: translate(-50%, 0);
-  font: 800 16px var(--font-display);
+  font: 500 16px var(--font-display);
   color: var(--accent);
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
   white-space: nowrap;
   animation: float-up 1.2s ease-out forwards;
 }
@@ -651,31 +658,29 @@ kbd {
 
 @media (hover: none) {
   .btn:hover {
-    background: var(--surface-2);
-    border-color: var(--border);
+    background: transparent;
+    border-color: var(--border-2);
   }
   .btn-primary:hover {
-    filter: none;
-    transform: none;
-    box-shadow: 0 8px 24px rgba(96, 165, 250, 0.28);
+    background: var(--accent);
+    box-shadow: none;
   }
   .btn-ghost:hover {
     background: transparent;
     border-color: transparent;
   }
   .btn-secondary:hover {
-    background: color-mix(in srgb, var(--accent) 13%, var(--surface-2));
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
   }
   .btn-gold:hover {
-    filter: none;
-    transform: none;
+    background: color-mix(in srgb, var(--gold) 18%, transparent);
   }
   .seg:hover {
     background: transparent;
     color: var(--text-2);
   }
   .seg.active:hover {
-    background: var(--surface);
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
     color: var(--text);
   }
 }

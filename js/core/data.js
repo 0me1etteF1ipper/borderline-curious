@@ -17,13 +17,13 @@
 import { Matcher } from './match.js';
 
 export const REGIONS = [
-  { key: 'world', label: 'World', short: 'World', continent: null, color: '#5eead4', emoji: '🌍' },
-  { key: 'africa', label: 'Africa', short: 'Africa', continent: 'Africa', color: '#fbbf24', emoji: '🌍' },
-  { key: 'asia', label: 'Asia', short: 'Asia', continent: 'Asia', color: '#fb7185', emoji: '🌏' },
-  { key: 'europe', label: 'Europe', short: 'Europe', continent: 'Europe', color: '#60a5fa', emoji: '🌍' },
-  { key: 'north-america', label: 'North America', short: 'N. America', continent: 'North America', color: '#f97316', emoji: '🌎' },
-  { key: 'south-america', label: 'South America', short: 'S. America', continent: 'South America', color: '#34d399', emoji: '🌎' },
-  { key: 'oceania', label: 'Oceania', short: 'Oceania', continent: 'Oceania', color: '#a78bfa', emoji: '🌏' },
+  { key: 'world', label: 'World', short: 'World', continent: null, color: '#78d9ec', emoji: '🌍' },
+  { key: 'africa', label: 'Africa', short: 'Africa', continent: 'Africa', color: '#fdd663', emoji: '🌍' },
+  { key: 'asia', label: 'Asia', short: 'Asia', continent: 'Asia', color: '#f28b82', emoji: '🌏' },
+  { key: 'europe', label: 'Europe', short: 'Europe', continent: 'Europe', color: '#a8c7fa', emoji: '🌍' },
+  { key: 'north-america', label: 'North America', short: 'N. America', continent: 'North America', color: '#fcad70', emoji: '🌎' },
+  { key: 'south-america', label: 'South America', short: 'S. America', continent: 'South America', color: '#81c995', emoji: '🌎' },
+  { key: 'oceania', label: 'Oceania', short: 'Oceania', continent: 'Oceania', color: '#d7aefb', emoji: '🌏' },
 ];
 
 /**
@@ -148,6 +148,32 @@ export function loadPairs() {
       });
   }
   return pairsPromise;
+}
+
+/* ------------------------------------------------------------------ silhouettes (Shapes quiz) */
+
+let shapesPromise = null;
+
+/**
+ * Country silhouettes, loaded on demand from data/shapes.json (built by tools/build_shapes.py from Natural Earth
+ * 1:10m, on a Mercator flat map centred on each country). Resolves to a Map id → { w, h, d, dots?, sparse? }:
+ * `d` is an SVG path (fill-rule evenodd) in a box whose longest side is 1000 units (w × h), `dots` = [x, y] centres
+ * of islands too small to see in atoll nations. Vatican City, Monaco, San Marino and Nauru have no entry.
+ */
+export function loadShapes() {
+  if (!shapesPromise) {
+    shapesPromise = fetch('data/shapes.json')
+      .then((r) => {
+        if (!r.ok) throw new Error('shapes.json ' + r.status);
+        return r.json();
+      })
+      .then((raw) => new Map(Object.entries(raw.shapes)))
+      .catch((err) => {
+        shapesPromise = null;
+        throw err;
+      });
+  }
+  return shapesPromise;
 }
 
 /** GeoJSON geometry of a pair from loadPairs(): the border or coastline as a MultiLineString, or a Point. */

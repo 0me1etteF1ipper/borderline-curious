@@ -5,8 +5,8 @@
   gap: 14px;
   padding: 12px 14px;
   border-radius: var(--radius-lg);
-  background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%), var(--surface);
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  background: var(--surface);
+  border: 1px solid var(--border);
   animation: fade-up 0.45s ease both;
 }
 .install-icon {

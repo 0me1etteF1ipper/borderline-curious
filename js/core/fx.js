@@ -119,7 +119,7 @@ export function floatText(text, at, { cls = 'xp' } = {}) {
 
 /* ------------------------------------------------------------------ confetti */
 
-const CONFETTI_COLORS = ['#5eead4', '#60a5fa', '#a78bfa', '#fbbf24', '#fb7185', '#34d399'];
+const CONFETTI_COLORS = ['#4285f4', '#34a853', '#fbbc04', '#ea4335', '#a8c7fa', '#81c995'];
 
 export function confetti({ count = 150, duration = 2800, origin = null } = {}) {
   if (prefersReducedMotion()) return;

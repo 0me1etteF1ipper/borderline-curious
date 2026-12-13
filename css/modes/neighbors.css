@@ -49,21 +49,21 @@
 }
 .nb-kicker {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
 }
 .nb-question {
   margin: 2px 0 0;
-  font: 600 clamp(19px, 2vw, 26px) / 1.2 var(--font-display);
+  font: 500 clamp(19px, 2vw, 26px) / 1.2 var(--font-display);
   letter-spacing: -0.015em;
   color: var(--text-2);
   overflow-wrap: anywhere;
 }
 .nb-question b {
   color: var(--text);
-  font-weight: 700;
+  font-weight: 500;
 }
 .nb .answer-field {
   min-width: 0;
@@ -141,7 +141,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font: 700 17px var(--font-display);
+  font: 500 17px var(--font-display);
 }
 .nb-reveal.is-good .nb-reveal-head {
   color: var(--good);
@@ -208,7 +208,7 @@
   gap: 8px;
   margin-bottom: 8px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -231,12 +231,12 @@
   min-width: 0;
 }
 .nb-side-name {
-  font: 700 18px/1.2 var(--font-display);
+  font: 500 18px/1.2 var(--font-display);
   overflow-wrap: anywhere;
 }
 .nb-side-count {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -273,7 +273,7 @@
   padding: 0 9px;
   border-radius: 10px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .nb-slot span:last-child {
   min-width: 0;
@@ -305,7 +305,7 @@
   border-radius: 50%;
   background: var(--surface-3);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
 }
 @keyframes nb-slot-in {
   from {

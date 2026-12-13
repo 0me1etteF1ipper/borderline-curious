@@ -108,7 +108,7 @@
     fill: var(--m-target);
   }
   50% {
-    fill: color-mix(in srgb, var(--m-target) 65%, white);
+    fill: color-mix(in srgb, var(--m-target) 78%, white);
   }
 }
 
@@ -193,7 +193,7 @@
 .marker-label,
 .marker-label-halo,
 .map-label text {
-  font: 700 12px var(--font);
+  font: 500 12px var(--font);
 }
 .marker-label,
 .map-label .label-text {
@@ -251,12 +251,11 @@
   left: 0;
   top: 0;
   padding: 6px 10px;
-  border-radius: 9px;
-  background: rgba(8, 13, 27, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: #fff;
+  border-radius: 6px;
+  background: var(--text);
+  color: var(--bg);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
@@ -283,10 +282,9 @@
   height: 34px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: 50%;
   border: 1px solid var(--border-2);
-  background: color-mix(in srgb, var(--surface) 86%, transparent);
-  backdrop-filter: blur(6px);
+  background: var(--surface);
   color: var(--text-2);
   cursor: pointer;
 }

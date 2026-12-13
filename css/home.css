@@ -19,15 +19,15 @@
 }
 .eyebrow {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--accent);
 }
 .hero-title {
   margin: 10px 0 12px;
-  font: 700 clamp(34px, 4.2vw, 52px) / 1.04 var(--font-display);
-  letter-spacing: -0.035em;
+  font: 400 clamp(34px, 4.2vw, 52px) / 1.1 var(--font-display);
+  letter-spacing: -0.01em;
 }
 .hero-sub {
   margin: 0 0 22px;
@@ -66,11 +66,11 @@
   place-items: center;
 }
 .stat-tile.is-hot .stat-icon {
-  color: #fb923c;
-  background: rgba(251, 146, 60, 0.13);
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
 }
 .stat-value {
-  font: 700 18px var(--font-display);
+  font: 500 18px var(--font-display);
   font-variant-numeric: tabular-nums;
 }
 .stat-label {
@@ -84,9 +84,6 @@
 .hero-map {
   height: 340px;
 }
-.hero-map .map-wrap {
-  box-shadow: var(--shadow-1);
-}
 .spotlight {
   position: absolute;
   left: 14px;
@@ -97,9 +94,7 @@
   gap: 10px;
   padding: 8px 12px 8px 8px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: var(--surface);
   border: 1px solid var(--border-2);
   color: var(--text);
   text-decoration: none;
@@ -112,7 +107,7 @@
   animation: fade-up 0.5s ease both;
 }
 .spot-name {
-  font-weight: 700;
+  font-weight: 500;
 }
 .spot-meta {
   font-size: 12px;
@@ -135,10 +130,9 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  transition: transform 0.2s ease, border-color 0.2s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 .feature-card:hover {
-  transform: translateY(-2px);
   border-color: var(--border-2);
 }
 .feature-top {
@@ -163,16 +157,8 @@
   gap: 10px;
   margin-top: 14px;
 }
-.daily-card {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 13%, transparent), transparent 62%), var(--surface);
-  border-color: color-mix(in srgb, var(--gold) 30%, transparent);
-}
 .daily-card.is-done {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--good) 12%, transparent), transparent 62%), var(--surface);
-  border-color: color-mix(in srgb, var(--good) 30%, transparent);
-}
-.review-card {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, transparent), transparent 62%), var(--surface);
+  border-color: color-mix(in srgb, var(--good) 40%, transparent);
 }
 
 /* --------------------------------------------------------------- quiz grid */
@@ -204,13 +190,13 @@
   background: var(--chip);
 }
 .region-chip.active {
-  background: color-mix(in srgb, var(--chip) 16%, var(--surface));
-  border-color: color-mix(in srgb, var(--chip) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border-color: transparent;
   color: var(--text);
 }
 .chip-count {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--muted);
 }
 
@@ -231,21 +217,17 @@
   border: 1px solid var(--border);
   cursor: pointer;
   animation: fade-up 0.45s ease both;
-  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.quiz-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(420px 170px at 0% 0%, color-mix(in srgb, var(--hue-b) 15%, transparent), transparent 70%);
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 .quiz-card:hover,
 .quiz-card:focus-visible {
-  transform: translateY(-3px);
-  border-color: color-mix(in srgb, var(--hue-b) 55%, transparent);
-  box-shadow: 0 14px 34px color-mix(in srgb, var(--hue-b) 22%, transparent);
+  background: color-mix(in srgb, var(--text) 4%, var(--surface));
+  border-color: var(--border-2);
   outline: none;
+}
+.quiz-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .qc-top {
   display: flex;
@@ -276,7 +258,7 @@
 }
 .qc-best {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
 }
 .qc-play {
@@ -284,8 +266,8 @@
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  font-weight: 700;
-  color: var(--hue-b);
+  font-weight: 500;
+  color: var(--accent);
 }
 .quiz-card:hover .qc-play {
   transform: translateX(2px);
@@ -334,8 +316,7 @@
 }
 .quiz-card.is-soon .qc-icon,
 .feature-card.is-soon .feature-icon {
-  filter: saturate(0.55);
-  opacity: 0.8;
+  opacity: 0.7;
 }
 .quiz-card.is-soon .qc-title,
 .quiz-card.is-soon .qc-tagline {
