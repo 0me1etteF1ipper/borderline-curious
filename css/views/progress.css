@@ -30,29 +30,6 @@
 .prog-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 18px; align-items: start; }
 .prog-grid > .card { min-width: 0; }
 
-/* heatmap */
-.prog-heat-scroll { overflow-x: auto; padding-bottom: 4px; }
-.prog-heat-wrap { display: flex; gap: 8px; min-width: 300px; }
-.prog-heat-wrap > div:last-child { flex: 1; min-width: 0; }
-.prog-heat-days { display: grid; grid-template-rows: 16px repeat(7, 1fr); font-size: 12px; color: var(--muted); padding-top: 4px; }
-.prog-heat-days span { grid-row: auto; display: flex; align-items: center; }
-.prog-heat-days span:nth-child(1) { grid-row: 2; }
-.prog-heat-days span:nth-child(2) { grid-row: 4; }
-.prog-heat-days span:nth-child(3) { grid-row: 6; }
-.prog-heat-months { display: grid; grid-template-columns: repeat(18, 1fr); height: 18px; font-size: 12px; color: var(--muted); }
-.prog-heat-months span { white-space: nowrap; }
-.prog-heat-grid { display: grid; grid-template-columns: repeat(18, 1fr); grid-template-rows: repeat(7, auto); grid-auto-flow: column; gap: 4px; }
-.prog-cell { display: block; aspect-ratio: 1; min-width: 12px; border-radius: 4px; background: var(--surface-3); }
-.prog-cell.lv1 { background: color-mix(in srgb, var(--accent) 28%, var(--surface-3)); }
-.prog-cell.lv2 { background: color-mix(in srgb, var(--accent) 52%, var(--surface-3)); }
-.prog-cell.lv3 { background: color-mix(in srgb, var(--accent) 76%, var(--surface-3)); }
-.prog-cell.lv4 { background: var(--accent); }
-.prog-cell.is-future { background: transparent; }
-.prog-cell.is-today { outline: 2px solid var(--text-2); outline-offset: 1px; }
-.prog-heat-legend { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 12px; font-size: 12px; color: var(--muted); }
-.prog-heat-legend .prog-cell { width: 12px; min-width: 12px; aspect-ratio: auto; height: 12px; }
-.prog-heat-legend span:first-child { margin-right: 4px; }
-.prog-heat-legend span:last-child { margin-left: 4px; }
 
 /* mastery */
 .prog-mastery-body { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px; }
@@ -77,6 +54,11 @@
 .prog-stack .familiar { background: var(--info); }
 .prog-stack .learning { background: var(--warn); }
 .prog-mastery-side .btn { align-self: flex-start; }
+
+/* account nudge (accounts switched on, signed out) */
+.prog-account { display: flex; align-items: center; gap: 14px; padding: 16px 18px; }
+.prog-account > div { flex: 1; min-width: 0; }
+.prog-account p { margin: 2px 0 0; }
 
 /* achievements, one group per continent (then the world, then Godlike) */
 .prog-ach-rule { margin: -6px 0 18px; font-size: 13px; color: var(--muted); }
@@ -150,27 +132,13 @@
 }
 @keyframes prog-pop { from { opacity: 0; transform: scale(.94); } }
 
-/* Review fixes: heat cells shrink on phones (today stays visible); readable tier labels in light theme. */
-@media (max-width: 600px) {
-  .prog-heat-wrap { min-width: 0; }
-  .prog-heat-grid { gap: 3px; grid-template-columns: repeat(18, minmax(0, 1fr)); }
-  .prog-cell { min-width: 0; border-radius: 3px; }
-}
+/* Readable tier labels in light themes. */
 [data-scheme='light'] .prog-medal.is-on .prog-tier { color: color-mix(in srgb, var(--tier) 40%, var(--text)); }
 /* Light-family themes: the pale tier tones need ink to read on a light card. */
 [data-scheme='light'] .prog-medal.is-on .prog-medal-disc { background: color-mix(in srgb, var(--tier) 30%, transparent); color: color-mix(in srgb, var(--tier) 45%, var(--text)); }
 [data-scheme='light'] .prog-medal.is-on { border-color: color-mix(in srgb, var(--tier) 60%, var(--border-2)); }
 
-/* No more level badge / mastery section (XP and mastery were removed): a full-year activity grid fills the card. */
-.prog-heat-months,
-.prog-heat-grid { grid-template-columns: repeat(52, minmax(0, 1fr)); gap: 3px; }
-.prog-heat-wrap { min-width: 720px; }
-.prog-cell { min-width: 0; border-radius: 3px; }
 .prog-hero-sub { margin-top: 6px; }
-@media (max-width: 600px) {
-  .prog-heat-wrap { min-width: 640px; }
-  .prog-heat-grid { grid-template-columns: repeat(52, minmax(0, 1fr)); gap: 2px; }
-}
 
 
 /* Single-column grids: the implicit track must be able to shrink below its content (no sideways overflow on phones). */

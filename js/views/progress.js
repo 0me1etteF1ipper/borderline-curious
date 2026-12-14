@@ -1,5 +1,6 @@
 /**
- * View: progress — your journey: stats, daily activity, achievements (grouped by continent) and personal bests.
+ * View: progress — your journey: stats, achievements (grouped by continent) and personal bests. (The activity
+ * heatmap was removed at the user's request, 2026-12-15; store.activity is still counted.)
  * (No XP, levels, stars, day streak or "skills mastered": removed at the user's request.)
  * Export shape: mount(root, params, query) → { destroy() }
  */
@@ -8,15 +9,10 @@ import { icon } from '../core/icons.js';
 import { regionOf } from '../core/data.js';
 import { getQuiz } from '../quiz/registry.js';
 import { ACHIEVEMENTS, ACH_GROUPS, CONTINENTS, TIER_COLORS } from '../core/achievements.js';
-import { todayKey } from '../core/rng.js';
+import { account } from '../core/account.js';
 import { getState, on } from '../core/store.js';
 
-const WEEKS = 52; // a full year, GitHub-style
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
 const plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? '' : 's'}`;
-const dateLabel = (d) => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-const keyOf = (d) => todayKey(d);
 
 export function mount(root) {
   let state = getState();
@@ -57,45 +53,13 @@ export function mount(root) {
         tile('trophy', 'Achievements', `${unlocked}/${ACHIEVEMENTS.length}`, null)));
   }
 
-  /* ---------------------------------------------------------------- activity heatmap (answers per day) */
-  function heatmap() {
-    const days = state.activity || {};
-    const today = new Date();
-    today.setHours(12, 0, 0, 0);
-    const mondayOffset = (today.getDay() + 6) % 7; // Mon=0
-    const start = new Date(today);
-    start.setDate(start.getDate() - mondayOffset - (WEEKS - 1) * 7);
-    const level = (n) => (n <= 0 ? 0 : n < 10 ? 1 : n < 30 ? 2 : n < 60 ? 3 : 4);
-    const grid = h('div.prog-heat-grid', { role: 'img', 'aria-label': 'Answers per day over the last year' });
-    const months = h('div.prog-heat-months');
-    let activeDays = 0, total = 0, lastMonth = -1;
-    for (let w = 0; w < WEEKS; w++) {
-      const first = new Date(start);
-      first.setDate(first.getDate() + w * 7);
-      if (first.getMonth() !== lastMonth && (w === 0 || first.getDate() <= 7)) {
-        months.append(h('span', { style: `grid-column:${w + 1}` }, MONTHS[first.getMonth()]));
-        lastMonth = first.getMonth();
-      }
-      for (let d = 0; d < 7; d++) {
-        const day = new Date(start);
-        day.setDate(day.getDate() + w * 7 + d);
-        if (day > today) { grid.append(h('i.prog-cell.is-future')); continue; }
-        const n = days[keyOf(day)] || 0;
-        if (n) { activeDays++; total += n; }
-        grid.append(h('i.prog-cell.lv' + level(n) + (keyOf(day) === keyOf(today) ? '.is-today' : ''),
-          { title: `${dateLabel(day)}: ${n ? plural(n, 'answer') : 'no activity'}` }));
-      }
-    }
-    const legend = h('div.prog-heat-legend', h('span', 'Less'),
-      [0, 1, 2, 3, 4].map((l) => h('i.prog-cell.lv' + l)), h('span', 'More'));
-    return h('section.card.prog-heat',
-      h('div.prog-head', h('h2', 'Activity'),
-        h('span.muted', activeDays ? `${plural(activeDays, 'active day')} · ${plural(total, 'answer')} in the last year` : 'The last 12 months')),
-      h('div.prog-heat-scroll', h('div.prog-heat-wrap',
-        h('div.prog-heat-days', h('span', 'Mon'), h('span', 'Wed'), h('span', 'Fri')),
-        h('div', months, grid))),
-      activeDays ? null : h('p.prog-note', 'Every day you play lights up a square. Your first one is waiting.'),
-      legend);
+  /* ---------------------------------------------------------------- account nudge (accounts on, signed out) */
+  function accountNudge() {
+    if (!account.available || account.signedIn) return null;
+    return h('section.card.prog-account',
+      h('span.prog-tile-icon', icon('refresh', { size: 18 })),
+      h('div', h('b', 'Keep your progress safe'), h('p.small.muted', 'Sign in and your achievements and personal bests follow you to every device.')),
+      h('a.btn.btn-primary.btn-sm', { href: '#/account' }, 'Sign in'));
   }
 
   /* ---------------------------------------------------------------- achievements (by continent) */
@@ -165,10 +129,7 @@ export function mount(root) {
   /* ---------------------------------------------------------------- assemble */
   function render() {
     state = getState();
-    page.replaceChildren(header(), heatmap(), achievements(), bests());
-    // On narrow screens show the newest weeks (today) rather than the oldest.
-    const sc = page.querySelector('.prog-heat-scroll');
-    if (sc) sc.scrollLeft = sc.scrollWidth;
+    page.replaceChildren(...[header(), accountNudge(), achievements(), bests()].filter(Boolean));
   }
   render();
   // Any store change while this page is open (reset, theme, name) → re-render, batched.
