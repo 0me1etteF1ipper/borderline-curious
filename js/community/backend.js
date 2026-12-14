@@ -1,24 +1,34 @@
 /**
- * Community data layer: profiles, user-made quizzes, ratings, comments, groups, direct messages, reports, blocks.
+ * Community data layer: profiles, user-made quizzes, ratings, comments, groups (with a group chat), direct
+ * messages, reports, blocks.
  *
- * Every method is async (returns a Promise) so the views work unchanged when a hosted backend replaces the
- * LocalBackend below. Today the app is a static site, so `backend` is a LocalBackend that keeps everything in
- * localStorage (key 'orbis.community.v1') on this device. docs/COMMUNITY.md describes the Supabase schema and
- * which method maps to which table for the online adapter.
+ * Every method is async (returns a Promise). With a community server configured (js/core/config.js), `backend` is
+ * the OnlineBackend in ./online.js (Supabase, accounts via js/core/account.js); otherwise it is the LocalBackend
+ * below, which keeps everything in localStorage (key 'orbis.community.v1') on this device. Both have the same
+ * methods and return shapes; docs/COMMUNITY.md and supabase/schema.sql describe the server side.
  *
  *   import { backend } from '../community/backend.js';
  *   backend.mode        'local' | 'online'
  *   backend.isOnline    false while there is no community server
+ *   backend.signedIn    online: signed in to an account (local: always true, the device profile)
  *   backend.on('change', fn) → unsubscribe
  *
  * Targets: comments and ratings attach to a target key: 'quiz:<id>' (user quiz), 'builtin:<quizId>' (built-in
  * quiz, e.g. 'builtin:flags') or 'post:<id>' (group post). Use quizTarget(id) for quiz pages.
  *
  * Every returned object is a copy: mutate it freely, then save through the API.
- * Errors are CommunityError instances with a `code`: 'invalid' | 'not-found' | 'forbidden' | 'offline' | 'storage'.
+ * Errors are CommunityError instances with a `code`: 'invalid' | 'not-found' | 'forbidden' | 'offline' | 'storage' |
+ * 'auth' (online, signed out: the views offer to sign in).
+ *
+ * Group chat: listChat(groupId, { after }) (oldest first), sendChat, deleteChat, markGroupRead. People (online):
+ * searchPeople(query), getProfile(id) with `summary` (achievements, continents mastered), startConversation(id).
+ * Invites (online): groupInviteCode(id) → code for '#/join/<code>', joinWithCode(code). unreadSummary() →
+ * { messages, groups }. countCommentsMany(targets) → { target → n }.
  */
 import { geo } from '../core/data.js';
 import { hashString } from '../core/rng.js';
+import { SERVER } from '../core/config.js';
+import { OnlineBackend } from './online.js';
 
 const KEY = 'orbis.community.v1';
 
@@ -222,8 +232,13 @@ export class LocalBackend {
     return this.state.users[userId] || { id: userId, name: 'Unknown player', avatar: '❔', color: 'blue', bio: '', createdAt: 0 };
   }
 
+  get signedIn() {
+    return true;
+  }
+
   async getMe() {
-    return clone(this.meRecord());
+    const me = clone(this.meRecord());
+    return { country: null, showProgress: true, ...me, isGuest: false };
   }
 
   async updateMe(patch) {
@@ -236,8 +251,14 @@ export class LocalBackend {
     if ('avatar' in patch && AVATAR_EMOJI.includes(patch.avatar)) me.avatar = patch.avatar;
     if ('color' in patch && AVATAR_COLORS.includes(patch.color)) me.color = patch.color;
     if ('bio' in patch) me.bio = cleanText(patch.bio, LIMITS.bio, { multiline: true });
+    if ('country' in patch) me.country = patch.country && geo.byId.has(patch.country) ? patch.country : null;
     this.persist();
-    return clone(me);
+    return this.getMe();
+  }
+
+  /** Other players only exist on the server. */
+  async searchPeople() {
+    return [];
   }
 
   async getProfile(userId) {
@@ -402,6 +423,12 @@ export class LocalBackend {
 
   async countComments(target) {
     return this.state.comments.filter((c) => c.target === target && !c.deleted && !this.state.blocks[c.authorId]).length;
+  }
+
+  async countCommentsMany(targets) {
+    const out = {};
+    for (const t of targets) out[t] = await this.countComments(t);
+    return out;
   }
 
   /** Replies are one level deep: replying to a reply attaches to its parent. */
@@ -594,6 +621,51 @@ export class LocalBackend {
     return true;
   }
 
+  /* group chat (on this device, the chat is the group's posts) */
+
+  async listChat(groupId, { after = 0 } = {}) {
+    this.groupOrThrow(groupId);
+    const me = this.meRecord().id;
+    return this.state.posts
+      .filter((p) => p.groupId === groupId && p.createdAt > after && !this.state.blocks[p.authorId])
+      .sort((a, b) => a.createdAt - b.createdAt)
+      .map((p) => ({ ...clone(p), author: clone(this.profileOf(p.authorId)), isMine: p.authorId === me }));
+  }
+
+  async sendChat(groupId, body) {
+    const p = await this.addPost(groupId, body);
+    return { id: p.id, groupId, authorId: p.authorId, body: p.body, createdAt: p.createdAt, author: p.author, isMine: true };
+  }
+
+  deleteChat(id) {
+    return this.deletePost(id);
+  }
+
+  async markGroupRead() {
+    return true;
+  }
+
+  /** Invites need the server: nobody else can reach this device. */
+  async groupInviteCode() {
+    return null;
+  }
+
+  async joinWithCode() {
+    throw new CommunityError('offline', 'Invite links work once Borderline Curious is connected to its community server.');
+  }
+
+  async unreadSummary() {
+    return { messages: await this.unreadCount(), groups: 0 };
+  }
+
+  localQuizzes() {
+    return [];
+  }
+
+  async uploadLocalQuizzes() {
+    return 0;
+  }
+
   async shareQuizToGroup(groupId, quizId) {
     const g = this.memberGroup(groupId);
     if (!this.state.quizzes[quizId]) throw new CommunityError('not-found', 'That quiz no longer exists.');
@@ -724,4 +796,4 @@ export class LocalBackend {
   }
 }
 
-export const backend = new LocalBackend();
+export const backend = SERVER ? new OnlineBackend() : new LocalBackend();

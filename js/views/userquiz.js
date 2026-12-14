@@ -120,6 +120,11 @@ export function startClock(root) {
 }
 
 export function showError(e, title = 'Something went wrong') {
+  // Online and signed out: offer to sign in instead of an error ("Sign in to comment.").
+  if (e && e.code === 'auth') {
+    import('./account.js').then((m) => m.signInDialog(e.message));
+    return;
+  }
   if (!(e && e.name === 'CommunityError')) console.error('[community]', e);
   toast({ title, msg: e && e.message ? e.message : 'Please try again.', icon: 'info', kind: 'bad' });
 }
