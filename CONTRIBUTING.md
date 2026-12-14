@@ -43,8 +43,9 @@ starting, so we never build the same thing twice. A mode you've started but not 
 | `js/core/`, `js/map/`, `js/quiz/` | shared engine: data, map, answer matching, scoring and achievements |
 | `css/` | styles (only use the colour variables from `css/base.css` and the map palettes in `css/map.css`, so every theme works) |
 | `data/`, `assets/flags/` | generated geography data and flags (rebuild with `tools/build_data.py`) |
-| `tools/` | dev server, headless screenshots, data builders (`build_data.py`, `build_pairs.py` for Grow the Map) |
-| `docs/` | how to put the community online (`COMMUNITY.md`) and the README screenshots |
+| `tools/` | dev server, headless screenshots, data builders (`build_data.py`, `build_pairs.py` for Grow the Map), `mock_supabase.py` (test server for accounts) |
+| `supabase/` | `schema.sql`: the database behind accounts and the online community |
+| `docs/` | accounts and the online community (`COMMUNITY.md`: how to connect Supabase) and the README screenshots |
 | `manifest.webmanifest`, `sw.js` | the installable app (Android, Chrome/Edge on computers) and offline mode |
 
 ## Using Claude Code (optional)

@@ -1,11 +1,16 @@
 /**
- * Top bar: brand, navigation, settings. (No XP/levels/daily goal or day streak: removed at the user's request.)
+ * Top bar: brand, navigation, account (when accounts are switched on: your avatar, or "Sign in"), settings.
+ * A dot on Community means unread group or direct messages (checked every minute while signed in).
+ * (No XP/levels/daily goal or day streak: removed at the user's request.)
  */
 import { h } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { onRoute } from '../core/router.js';
 import { openSettings } from './settings.js';
 import { FEATURES } from '../quiz/registry.js';
+import { account } from '../core/account.js';
+import { backend } from '../community/backend.js';
+import { avatarEl } from './userquiz.js';
 
 export function mountShell(el) {
   const brand = h('a.brand', { href: '#/', 'aria-label': 'Borderline Curious home' },
@@ -20,8 +25,48 @@ export function mountShell(el) {
   const right = h('div.topbar-right');
   el.replaceChildren(h('div.topbar-inner', brand, nav, right));
 
-  right.replaceChildren(
-    h('button.btn.btn-icon.btn-ghost', { type: 'button', title: 'Settings', 'aria-label': 'Settings', onclick: openSettings }, icon('sliders')));
+  const settingsBtn = h('button.btn.btn-icon.btn-ghost', { type: 'button', title: 'Settings', 'aria-label': 'Settings', onclick: openSettings }, icon('sliders'));
+  right.replaceChildren(settingsBtn);
+
+  if (account.available) {
+    const slot = h('span.topbar-account');
+    right.prepend(slot);
+    const paintAccount = async () => {
+      if (!account.signedIn) {
+        slot.replaceChildren(h('a.btn.btn-ghost.btn-sm.topbar-signin', { href: '#/account' }, 'Sign in'));
+        return;
+      }
+      const me = await backend.getMe().catch(() => null);
+      slot.replaceChildren(h('a.topbar-me', { href: '#/account', title: me ? `${me.name}: your account` : 'Your account', 'aria-label': me ? `Your account (${me.name})` : 'Your account' },
+        avatarEl(me || { avatar: '🧭', color: 'teal' }, { size: 'sm' })));
+    };
+    // Unread messages → a dot on Community.
+    const paintUnread = async () => {
+      const dotHost = nav.querySelector('[data-nav="community"]');
+      let n = 0;
+      if (account.signedIn && document.visibilityState === 'visible') {
+        const u = await backend.unreadSummary().catch(() => null);
+        n = u ? u.messages + u.groups : 0;
+      }
+      dotHost.querySelector('.nav-dot')?.remove();
+      if (n) dotHost.append(h('span.nav-dot', { 'aria-label': `${n} unread` }));
+    };
+    paintAccount();
+    paintUnread();
+    account.on('change', () => {
+      paintAccount();
+      paintUnread();
+    });
+    let pendingPaint = null;
+    backend.on('change', () => {
+      clearTimeout(pendingPaint);
+      pendingPaint = setTimeout(() => {
+        paintAccount();
+        paintUnread();
+      }, 400);
+    });
+    setInterval(paintUnread, 60000);
+  }
 
   onRoute((path) => {
     const key = path.startsWith('/atlas') ? 'atlas' : path.startsWith('/progress') ? 'progress'

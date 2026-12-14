@@ -5,6 +5,8 @@ import * as store from '../core/store.js';
 import { modal, confirmDialog, toast } from '../core/fx.js';
 import { sfx } from '../core/sound.js';
 import { canInstall, isInstalled, promptInstall } from '../core/install.js';
+import { account } from '../core/account.js';
+import { sync } from '../core/sync.js';
 
 /**
  * Themes (tokens in css/base.css, map palettes in css/map.css). Dark is the default. `bg` / `ink` only draw the
@@ -82,13 +84,14 @@ export function openSettings() {
     })),
     installRow(row),
     h('div.setting-row.danger-zone',
-      h('div', h('div.setting-label', 'Reset progress'), h('div.small.muted', 'Clears personal bests, review history and achievements on this device.')),
+      h('div', h('div.setting-label', 'Reset progress'), h('div.small.muted', account.signedIn ? 'Clears personal bests, review history and achievements, on this device and in your account.' : 'Clears personal bests, review history and achievements on this device.')),
       h('button.btn.btn-danger.btn-sm', {
         type: 'button',
         onclick: async () => {
-          const ok = await confirmDialog({ title: 'Reset all progress?', message: 'This permanently deletes your personal bests, review history and achievements. Settings are kept.', confirmLabel: 'Reset everything', danger: true });
+          const ok = await confirmDialog({ title: 'Reset all progress?', message: `This permanently deletes your personal bests, review history and achievements${account.signedIn ? ', also in your account' : ''}. Settings are kept.`, confirmLabel: 'Reset everything', danger: true });
           if (ok) {
             store.resetAll();
+            if (account.signedIn) sync.pushNow({ replace: true });
             toast({ msg: 'Progress reset. Fresh start!', icon: 'refresh' });
           }
         },

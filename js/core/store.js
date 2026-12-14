@@ -38,7 +38,11 @@ const fresh = () => ({
   dailyChallenge: {}, // date → { score, total }
   atlasSeen: {}, // id → 1
   settings: { theme: 'dark', sound: true, motion: 'full', region: 'world', answerMode: 'type', name: '' },
+  owner: null, // account id whose progress this is (null = playing as a guest); see js/core/sync.js
 });
+
+/** Everything that syncs to an account (not the device's settings or owner). */
+const SYNCED = ['createdAt', 'activity', 'bests', 'cleared', 'plays', 'stats', 'mastery', 'achievements', 'dailyChallenge', 'atlasSeen'];
 
 /* ------------------------------------------------------------------ persistence + events */
 
@@ -104,7 +108,89 @@ export function save() {
 /** Read-only access to the whole state (do not mutate directly; use the functions below). */
 export const getState = () => state;
 
+/* ------------------------------------------------------------------ accounts (js/core/sync.js) */
+
+/** A copy of the progress that syncs to an account. */
+export function exportProgress() {
+  const out = { version: state.version };
+  for (const k of SYNCED) out[k] = state[k];
+  return JSON.parse(JSON.stringify(out));
+}
+
+/** Has this device played anything worth keeping? */
+export const hasProgress = () => state.stats.quizzes > 0 || state.stats.answered > 0 || Object.keys(state.achievements).length > 0;
+
+export const progressOwner = () => state.owner || null;
+export function setProgressOwner(id) {
+  if (state.owner === id) return;
+  state.owner = id || null;
+  save();
+}
+
+const later = (a, b) => (a && b ? Math.min(a, b) : a || b);
+const maxMap = (a = {}, b = {}) => {
+  const out = { ...a };
+  for (const [k, v] of Object.entries(b || {})) out[k] = Math.max(out[k] || 0, v || 0);
+  return out;
+};
+const earliestMap = (a = {}, b = {}) => {
+  const out = { ...a };
+  for (const [k, v] of Object.entries(b || {})) out[k] = later(out[k], v);
+  return out;
+};
+
+/**
+ * Merge progress from another device (the account's copy) into this one, losing nothing: the better personal
+ * best, the larger counter, the earlier unlock, the most recent review of each country. Returns true when
+ * anything changed.
+ */
+export function mergeProgress(remote) {
+  if (!remote || typeof remote !== 'object') return false;
+  const before = JSON.stringify(exportProgress());
+  const r = migrate(merge(fresh(), JSON.parse(JSON.stringify(remote))));
+  state.createdAt = later(state.createdAt, r.createdAt);
+  state.activity = maxMap(state.activity, r.activity);
+  state.plays = maxMap(state.plays, r.plays);
+  for (const [k, v] of Object.entries(r.bests)) if (!state.bests[k] || isBetter(v, state.bests[k])) state.bests[k] = v;
+  state.cleared = earliestMap(state.cleared, r.cleared);
+  state.achievements = earliestMap(state.achievements, r.achievements);
+  state.atlasSeen = { ...r.atlasSeen, ...state.atlasSeen };
+  state.dailyChallenge = { ...r.dailyChallenge, ...state.dailyChallenge };
+  const st = state.stats;
+  for (const k of ['answered', 'correct', 'quizzes', 'perfect', 'bestCombo']) st[k] = Math.max(st[k] || 0, r.stats[k] || 0);
+  for (const [sk, v] of Object.entries(r.stats.skills || {})) {
+    const mine = (st.skills[sk] ||= { answered: 0, correct: 0 });
+    mine.answered = Math.max(mine.answered, v.answered || 0);
+    mine.correct = Math.max(mine.correct, v.correct || 0);
+  }
+  for (const [skill, items] of Object.entries(r.mastery || {})) {
+    const mine = (state.mastery[skill] ||= {});
+    for (const [id, e] of Object.entries(items)) if (!mine[id] || (e.t || 0) > (mine[id].t || 0)) mine[id] = e;
+  }
+  const changed = JSON.stringify(exportProgress()) !== before;
+  if (changed) save();
+  return changed;
+}
+
+/** Use the account's progress instead of this device's (settings stay). */
+export function replaceProgress(remote) {
+  const settings = { ...state.settings };
+  state = migrate(merge(fresh(), JSON.parse(JSON.stringify(remote || {}))));
+  state.settings = settings;
+  save();
+}
+
 export function resetAll() {
+  const settings = { ...state.settings };
+  const owner = state.owner;
+  state = fresh();
+  state.settings = settings;
+  state.owner = owner; // resetting while signed in resets the account too (sync pushes the empty progress)
+  save();
+}
+
+/** Signing out: this device goes back to a blank guest (the progress is safe in the account). */
+export function clearForGuest() {
   const settings = { ...state.settings };
   state = fresh();
   state.settings = settings;

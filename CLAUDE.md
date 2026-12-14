@@ -67,20 +67,23 @@ css/home.css             home dashboard                                         
 css/modes/<engine>.css   one file per quiz engine                                [feature owner]
 css/views/<view>.css     atlas.css, progress.css                                 [feature owner]
 js/main.js               boot + routes + global celebrations                     [core]
-js/core/                 dom, icons, data, match, store, achievements, fx, sound, rng, router, install [core]
+js/core/                 dom, icons, data, match, store, achievements, fx, sound, rng, router, install,
+                         config (server address), account (sign-in), sync (progress ↔ account) [core]
 js/map/worldmap.js       WorldMap component                                      [core]
 js/quiz/                 registry (quiz catalogue), session (HUD/scoring), results, answer-input
                          (shared typing rules) [core]; lists-catalog (community lists) [feature owner]
 js/quizzes/<engine>.js   typeall (reference), prompt, findmap, mystery, borders, neighbors, chain, lists [feature owner]
 js/views/                home, play, shell, settings [core]; atlas, progress, community, create, userquiz,
-                         social [feature owner]
-js/community/backend.js  async community data layer (LocalBackend on localStorage today) [feature owner]
-docs/COMMUNITY.md        how to put the community online (Supabase schema + RLS)
+                         social, account [feature owner]
+js/community/            backend.js (LocalBackend + picks the backend), online.js (OnlineBackend, Supabase) [feature owner]
+supabase/schema.sql      the whole database: tables, views, RPCs, Row Level Security (paste into Supabase)
+docs/COMMUNITY.md        accounts + online community: how to connect a Supabase project, how it fits together
 docs/screenshots/        README images (WebP) + social-card.jpg (link previews; og:image in index.html)
 vendor/                  d3 + topojson-client (offline)
 data/                    countries.json, world.topo.json, pairs.json, shapes.json (generated, do not hand-edit) [data-curator]
 assets/flags/<iso2>.svg  197 flag SVGs (flag-icons, MIT); assets/icons/ app icons (any + maskable, 192/512)
-tools/                   build_data.py [data-curator], build_pairs.py, build_shapes.py, serve.py, shot.py
+tools/                   build_data.py [data-curator], build_pairs.py, build_shapes.py, serve.py, shot.py,
+                         mock_supabase.py (in-memory Supabase stand-in for testing accounts + community)
 ```
 
 **Parallel-work rule:** only edit files you own for the task. If you need a change in a `[core]` file, do NOT
@@ -222,7 +225,8 @@ old perfect bests once at boot (`fullSize()`). Exports: `ACHIEVEMENTS`, `ACH_MOD
 `TIER_COLORS`, `fullRun`, `fullSize`. A new quiz mode that should count goes in `ACH_MODES`.
 FX: `toast({title,msg,icon,kind})`, `modal({...})`, `confirmDialog`, `confetti()`, `floatText`, `countUp`.
 Sound: `sfx.correct() wrong() combo(n) reveal() finish() levelup() achievement() click() tick()`.
-Router: `navigate('#/…')`, routes `#/`, `#/play/:id?region&mode&n&timed&ids&skill`, `#/atlas[/:id]`, `#/progress`.
+Router: `navigate('#/…')`, routes `#/`, `#/play/:id?region&mode&n&timed&ids&skill`, `#/atlas[/:id]`, `#/progress`,
+`#/account[?reset=1]`, `#/join/:code` (group invite), `#/social/:tab[/:id]`.
 Use `history.replaceState(null, '', '#/atlas/FRA')` to update the URL without re-mounting.
 
 ## Feature specs
@@ -290,7 +294,8 @@ Use `history.replaceState(null, '', '#/atlas/FRA')` to update the URL without re
 
 **progress view** (`js/views/progress.js`, `css/views/progress.css`, export `mount(root)`).
 - Header: "N answers and counting", continents mastered, quizzes played, accuracy, achievements x/y.
-- Activity heatmap: the last year of `getState().activity` (answers per day), 5 intensity levels, tooltips.
+- No activity heatmap (removed at the user's request, 2026-12-15). With accounts on and signed out: a "keep your
+  progress safe, sign in" card.
 - Achievements grouped by continent, then the world, then Godlike (unlocked: tier-coloured medal + date; locked:
   muted + lock icon). Personal-bests table from
   `getState().bests` (keys `quizId|region|mode`) with score and time. Empty states for new players.
@@ -309,9 +314,29 @@ Use `history.replaceState(null, '', '#/atlas/FRA')` to update the URL without re
 - **lists** + `js/quiz/lists-catalog.js` + `#/community`: 50+ community-style lists (landlocked, islands, letters,
   rankings, languages, euro, EU/NATO/G7/G20/ASEAN) and the "first two letters" speed game (`#/play/list?list=<key>`).
 - **create / userquiz / social** (`#/create`, `#/quiz/:id`, `#/quiz/s.<base64url>` share links, `#/quiz/builtin:<id>`,
-  `#/social/:tab`): user-made quizzes, ratings, comments, groups, messages, profile. Everything goes through
-  `js/community/backend.js`; it is local-only until a server is connected (honest empty states, no fake users).
-  User-made quizzes play through existing engines with `&ids=…&cq=<id>&title=…` (+ `&timed=1&time=<s>`).
+  `#/social/:tab`): user-made quizzes, ratings, comments, groups (live group chat, leaderboard, invite links),
+  direct messages, people (`#/social/people/:id` public profiles). Everything goes through
+  `js/community/backend.js`: the OnlineBackend when a server is configured, else local-only (honest empty states,
+  no fake users). User-made quizzes play through existing engines with `&ids=…&cq=<id>&title=…`
+  (+ `&timed=1&time=<s>`).
+
+## Accounts & the online community (docs/COMMUNITY.md)
+
+- **Not connected yet** (the user's choice, 2026-12-15): `SUPABASE_URL`/`SUPABASE_ANON_KEY` in js/core/config.js are
+  empty, so the site runs in local mode. Do not connect a project unless the user asks.
+- Email + password only (`account.signUp/signIn/signOut/sendPasswordReset/updatePassword/deleteAccount`). Email
+  links come back as `#access_token=…&type=signup|recovery`; `account.consumeRedirect()` (main.js, at load and on
+  hashchange, before the router) turns them into a session and routes to `#/account`.
+- Server calls only through `account.rest(path, {method, body, prefer})` / `account.rpc(name, args)` (PostgREST,
+  plain fetch: no supabase-js). Every table/view/RPC the client uses is in supabase/schema.sql and mirrored in
+  tools/mock_supabase.py: change all three together.
+- Progress: js/core/sync.js merges the account's `progress` row with the device (`store.mergeProgress`, lossless)
+  and publishes `profiles.summary` (achievement count + ids, continents mastered, quizzes, accuracy) for profiles
+  and group leaderboards. `store.progressOwner()` says whose progress the device holds; signing out clears it.
+- Online and signed out, writes throw `CommunityError('auth')`; `showError` (userquiz.js) then opens
+  `signInDialog()` from js/views/account.js. Chats poll every 3.5 s while open and visible (no realtime socket).
+- Test locally with `python3 tools/mock_supabase.py 8771` and, in the console on localhost,
+  `localStorage.setItem('orbis.dev.server', JSON.stringify({url:'http://localhost:8771', key:'mock-anon-key'}))`.
 
 ## The agent team (`.claude/agents/`, `.claude/workflows/`)
 

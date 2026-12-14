@@ -7,7 +7,7 @@
 ### Learn the world, one country at a time.
 
 Map, flag, capital and border quizzes that remember what you miss.<br>
-Free, no account, works offline. Play in your browser or install it on Android.
+Free, works offline, no account needed. Play in your browser or install it on Android.
 
 <br>
 
