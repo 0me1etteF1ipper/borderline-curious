@@ -85,6 +85,18 @@ install icon at the right end of the address bar.
       50+ fan-favourite lists (landlocked, islands, the EU, first two letters…) and quizzes you make and share.
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/achievements.webp" alt="Achievements grouped by continent, from Bronze to Platinum"><br>
+      <b>Achievements</b> &nbsp;<sub>NEW</sub><br>
+      Finish every mode in every continent, from Bronze to Platinum. Master a continent, then go for the two Godlike ones.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/themes.webp" alt="The Atlas in five themes side by side: Dark, Light, Black, Dusk and Sepia"><br>
+      <b>Five themes</b> &nbsp;<sub>NEW</sub><br>
+      Dark (the default), Light, Black, Dusk and Sepia, each with its own map colours.
+    </td>
+  </tr>
 </table>
 
 Also inside: **Name the Highlighted**, **Neighbours** (name everything that borders a country), a **Daily
