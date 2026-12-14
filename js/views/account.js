@@ -353,7 +353,7 @@ function profileForm(me, { onSaved }) {
   h('div.social-field', h('label.social-label', { for: 'acct-country' }, 'Home country ', h('span.muted', '(optional)')), country,
     h('p.tiny-text.muted#acct-country-hint', 'Shown as a flag next to your name.')),
   h('div.social-field', h('label.social-label', { for: 'social-bio' }, 'Bio ', h('span.muted', '(optional)')), bio, h('div.social-under', counterFor(bio, LIMITS.bio))),
-  backend.isOnline ? h('label.acct-check', showProgress, h('span', h('b', 'Show my progress on my profile'), h('span.small.muted', 'Achievements and continents mastered, also in your groups’ leaderboards.'))) : null,
+  backend.isOnline ? h('label.acct-check', showProgress, h('span', h('b', 'Show my progress on my profile'), h('span.small.muted', 'Your achievements and continents mastered, on your public profile.'))) : null,
   h('div.social-form-actions', save));
 }
 
@@ -387,7 +387,7 @@ export async function mount(root, params, query = {}) {
         authForm({ mode: query.mode === 'signup' ? 'signup' : 'signin', onDone: () => (params.code ? joinInvite(params.code) : render()) })),
       h('ul.acct-perks',
         h('li', icon('refresh', { size: 16 }), 'Progress and achievements on every device'),
-        h('li', icon('users', { size: 16 }), 'Groups with a chat and a leaderboard'),
+        h('li', icon('users', { size: 16 }), 'Groups with a live chat'),
         h('li', icon('book-open', { size: 16 }), 'Messages, comments and your quizzes online'))));
       return;
     }

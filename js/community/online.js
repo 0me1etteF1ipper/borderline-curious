@@ -470,13 +470,13 @@ export class OnlineBackend {
     return { deleted: !!deleted };
   }
 
-  /** Members with their public learning summary (the group leaderboard). */
+  /** The group's members, oldest first. */
   async listMembers(groupId) {
     const [rows, blocked] = await Promise.all([this.rpc('group_roster', { gid: groupId }), this.blockedIds()]);
     const me = account.user?.id;
     return (rows || []).filter((r) => !blocked.has(r.id)).map((r) => {
       this.profiles.set(r.id, { ...(this.profiles.get(r.id) || {}), id: r.id, name: r.name, avatar: r.avatar, color: r.color });
-      return { id: r.id, name: r.name, avatar: r.avatar, color: r.color, country: r.country, summary: r.summary || {}, role: r.role, joinedAt: ms(r.joined_at), isMe: r.id === me };
+      return { id: r.id, name: r.name, avatar: r.avatar, color: r.color, country: r.country, role: r.role, joinedAt: ms(r.joined_at), isMe: r.id === me };
     });
   }
 

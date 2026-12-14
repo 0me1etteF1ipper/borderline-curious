@@ -1,7 +1,7 @@
 # Accounts and the online community
 
 Borderline Curious has accounts (email + password), progress that follows players to every device, public
-profiles, groups with a live chat and a leaderboard, direct messages, and community quizzes with ratings and
+profiles, groups with a live chat, direct messages, and community quizzes with ratings and
 comments. All of it runs on a **Supabase** project (free tier). The website stays on GitHub Pages.
 
 **Status: built, not connected yet.** `js/core/config.js` has no server address, so the live site runs in
@@ -39,7 +39,7 @@ ban someone, delete their user under *Authentication → Users* (everything they
 | Accounts | `js/core/account.js` | sign up / in / out, password reset, the session (`orbis.session.v1`), authenticated REST calls; plain `fetch`, no library |
 | Progress sync | `js/core/sync.js` + `store.mergeProgress()` | the `progress` row per player, merged with each device (nothing is lost), the public `summary` on the profile |
 | Community data | `js/community/online.js` (`OnlineBackend`) | same methods as `LocalBackend` in `backend.js`, plus people, invites, group chat, unread counts |
-| Screens | `js/views/account.js`, `js/views/social.js` | account + profile; Community: Discover, My quizzes, Groups (chat, leaderboard, invites), Messages, People |
+| Screens | `js/views/account.js`, `js/views/social.js` | account + profile; Community: Discover, My quizzes, Groups (chat, members, invites), Messages, People |
 | Database | `supabase/schema.sql` | tables, views, functions and Row Level Security |
 | Test server | `tools/mock_supabase.py` | an in-memory stand-in for local testing (see below) |
 
@@ -52,8 +52,8 @@ ban someone, delete their user under *Authentication → Users* (everything they
 - **Chats** (group chat and direct messages) refresh every few seconds while open and visible, and a dot on
   *Community* shows unread messages (checked every minute).
 - **Groups** are invite-only by default (an invite link `#/join/<code>` from the *Invite* button) or public
-  (listed under *Public groups*). The group leaderboard ranks members by achievements, from each profile's public
-  summary; players can hide theirs (*Show my progress on my profile*).
+  (listed under *Public groups*). There are no leaderboards. Achievements show on each player's profile page,
+  and players can hide them (*Show my progress on my profile*).
 - Quizzes made in local mode can be uploaded once from the Account page.
 
 ## Testing without a real project

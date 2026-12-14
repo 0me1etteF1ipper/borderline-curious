@@ -314,7 +314,7 @@ Use `history.replaceState(null, '', '#/atlas/FRA')` to update the URL without re
 - **lists** + `js/quiz/lists-catalog.js` + `#/community`: 50+ community-style lists (landlocked, islands, letters,
   rankings, languages, euro, EU/NATO/G7/G20/ASEAN) and the "first two letters" speed game (`#/play/list?list=<key>`).
 - **create / userquiz / social** (`#/create`, `#/quiz/:id`, `#/quiz/s.<base64url>` share links, `#/quiz/builtin:<id>`,
-  `#/social/:tab`): user-made quizzes, ratings, comments, groups (live group chat, leaderboard, invite links),
+  `#/social/:tab`): user-made quizzes, ratings, comments, groups (live group chat, members, invite links),
   direct messages, people (`#/social/people/:id` public profiles). Everything goes through
   `js/community/backend.js`: the OnlineBackend when a server is configured, else local-only (honest empty states,
   no fake users). User-made quizzes play through existing engines with `&ids=…&cq=<id>&title=…`
@@ -331,8 +331,8 @@ Use `history.replaceState(null, '', '#/atlas/FRA')` to update the URL without re
   plain fetch: no supabase-js). Every table/view/RPC the client uses is in supabase/schema.sql and mirrored in
   tools/mock_supabase.py: change all three together.
 - Progress: js/core/sync.js merges the account's `progress` row with the device (`store.mergeProgress`, lossless)
-  and publishes `profiles.summary` (achievement count + ids, continents mastered, quizzes, accuracy) for profiles
-  and group leaderboards. `store.progressOwner()` says whose progress the device holds; signing out clears it.
+  and publishes `profiles.summary` (achievement count + ids, continents mastered, quizzes, accuracy) for profile
+  pages. **No leaderboards or rankings anywhere** (the user doesn't want them, 2026-12-15). `store.progressOwner()` says whose progress the device holds; signing out clears it.
 - Online and signed out, writes throw `CommunityError('auth')`; `showError` (userquiz.js) then opens
   `signInDialog()` from js/views/account.js. Chats poll every 3.5 s while open and visible (no realtime socket).
 - Test locally with `python3 tools/mock_supabase.py 8771` and, in the console on localhost,

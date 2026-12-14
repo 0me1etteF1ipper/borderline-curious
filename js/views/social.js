@@ -3,8 +3,8 @@
  *   discover   newest / top-rated / most-played user quizzes, search, discussions of the built-in quizzes
  *   mine       your quizzes: play, edit, share, delete, create
  *   groups     your groups (unread badges), public groups to join, join with an invite code;
- *              #/social/groups/:id = group page: a live group chat, a leaderboard of members' achievements,
- *              shared quizzes, the invite link
+ *              #/social/groups/:id = group page: a live group chat, the members, shared quizzes, the invite link
+ *              (no leaderboards: the user doesn't want them, 2026-12-15)
  *   messages   conversations + thread (#/social/messages/:id), live, unread badges
  *   people     find players; #/social/people/:id = a player's public profile (achievements, quizzes, message)
  * Your own profile and account live on #/account (js/views/account.js); #/social/profile redirects there.
@@ -18,7 +18,6 @@ import { h, fmt } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { geo, flagUrl } from '../core/data.js';
 import { ACHIEVEMENTS, CONTINENTS, TIER_COLORS } from '../core/achievements.js';
-import { publicSummary } from '../core/sync.js';
 import { navigate } from '../core/router.js';
 import { toast, modal, confirmDialog } from '../core/fx.js';
 import { QUIZZES, SPECIAL_QUIZZES, isPlayable } from '../quiz/registry.js';
@@ -274,7 +273,7 @@ function groupCard(g, extra = null) {
 
 async function renderGroups(panel, ctx) {
   const head = h('div.social-section-head',
-    h('div', h('h2.social-h2', 'Groups'), h('p.muted.small', 'For a class, a family or friends: a group chat, a leaderboard and shared quizzes.')),
+    h('div', h('h2.social-h2', 'Groups'), h('p.muted.small', 'For a class, a family or friends: a group chat and shared quizzes.')),
     h('button.btn.btn-primary', { type: 'button', onclick: createGroupFlow }, icon('plus', { size: 16 }), 'New group'));
   if (needsSignIn()) {
     const publicGroups = await backend.listGroups({ mine: false }).catch(() => []);
@@ -323,37 +322,31 @@ async function renderGroups(panel, ctx) {
   panel.replaceChildren(head, h('div.social-groups', groups.map((g) => groupCard(g))), ...[joinForm, discover, note].filter(Boolean));
 }
 
-/* ---------- one group: chat + leaderboard + shared quizzes */
+/* ---------- one group: chat + members + shared quizzes */
 
-function chatItem(m, group, onDelete) {
+/** `cont`: the same person wrote the message just before (within 5 minutes), so their name and avatar aren't repeated. */
+function chatItem(m, group, onDelete, cont = false) {
   const canDelete = m.isMine || group.role === 'owner';
-  return h(`li.social-chatmsg${m.isMine ? '.is-mine' : ''}`, { dataset: { id: m.id } },
-    m.isMine ? null : h('a.social-chat-av', { href: backend.isOnline ? `#/social/people/${m.authorId}` : '#/account', 'aria-label': m.author.name }, avatarEl(m.author, { size: 'sm' })),
+  return h(`li.social-chatmsg${m.isMine ? '.is-mine' : ''}${cont ? '.is-cont' : ''}`, { dataset: { id: m.id } },
+    m.isMine ? null : cont ? h('span.social-chat-av.is-blank', { 'aria-hidden': 'true' })
+      : h('a.social-chat-av', { href: backend.isOnline ? `#/social/people/${m.authorId}` : '#/account', 'aria-label': m.author.name }, avatarEl(m.author, { size: 'sm' })),
     h('div.social-chatbubble',
-      m.isMine ? null : h('b.social-chat-name', m.author.name),
+      m.isMine || cont ? null : h('b.social-chat-name', m.author.name),
       h('p.social-msg-body', m.body),
       h('div.social-chat-foot', timeEl(m.createdAt),
         canDelete ? h('button.uq-link-btn.social-chat-del', { type: 'button', 'aria-label': 'Delete message', title: 'Delete', onclick: () => onDelete(m) }, icon('x', { size: 12 })) : null,
         !m.isMine && backend.isOnline ? h('button.uq-link-btn.social-chat-del', { type: 'button', 'aria-label': 'Report message', title: 'Report', onclick: () => reportDialog('message', m.id, 'this message') }, icon('flag', { size: 12 })) : null)));
 }
 
-/** Members ranked by achievements (their public summary; "—" when they keep it private). */
-function leaderboard(members) {
-  const withSum = members.map((m) => ({ ...m, summary: m.isMe && !backend.isOnline ? publicSummary() : m.summary || {} }));
-  withSum.sort((a, b) => (b.summary.achievements ?? -1) - (a.summary.achievements ?? -1) || (b.summary.mastered?.length || 0) - (a.summary.mastered?.length || 0) || a.joinedAt - b.joinedAt);
-  return h('ol.social-board', withSum.map((m, i) => {
-    const sum = m.summary;
-    const has = sum.achievements != null;
-    return h(`li.social-board-row${m.isMe ? '.is-me' : ''}`,
-      h('span.social-board-rank', has ? String(i + 1) : '·'),
-      avatarEl(m, { size: 'sm' }),
-      h('span.social-board-name',
-        backend.isOnline ? h('a', { href: `#/social/people/${m.id}` }, m.name) : h('span', m.name),
-        flagFor(m.country), m.isMe ? h('span.uq-you', 'you') : null, m.role === 'owner' ? h('span.uq-you', 'owner') : null,
-        has && sum.mastered?.length ? h('span.social-board-sub', `${countLabel(sum.mastered.length, 'continent')} mastered`) : null),
-      h('span.social-board-score', { title: has ? `${sum.achievements} of ${sum.total || ACHIEVEMENTS.length} achievements` : 'Keeps their progress private' },
-        has ? [icon('trophy', { size: 13 }), String(sum.achievements)] : '—'));
-  }));
+/** The group's members, oldest first (no ranking: the user doesn't want leaderboards). */
+function memberList(members) {
+  return h('ul.social-members', members.map((m) => h('li.social-member',
+    avatarEl(m, { size: 'sm' }),
+    h('span.social-member-name',
+      backend.isOnline && !m.isMe ? h('a', { href: `#/social/people/${m.id}` }, m.name) : m.name,
+      flagFor(m.country),
+      m.isMe ? h('span.uq-you', 'you') : null),
+    m.role === 'owner' ? h('span.badge.badge-accent', 'owner') : null)));
 }
 
 async function renderGroup(panel, ctx, id) {
@@ -453,6 +446,7 @@ async function renderGroup(panel, ctx, id) {
     const log = h('ol.social-chatlog', { 'aria-label': `${group.name} chat`, 'aria-live': 'polite' });
     const seen = new Set();
     let lastTs = 0;
+    let prev = null; // the last message shown, to group a run of messages from one person
     const empty = h('li.social-chat-empty', h('p.muted', 'No messages yet. Say hello, set a weekly challenge, or share a quiz for everyone to try.'));
     const nearBottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 80;
     const onDelete = async (m) => {
@@ -474,7 +468,9 @@ async function renderGroup(panel, ctx, id) {
       for (const m of fresh) {
         seen.add(m.id);
         lastTs = Math.max(lastTs, m.createdAt);
-        log.append(chatItem(m, group, onDelete));
+        const cont = !!prev && prev.authorId === m.authorId && m.createdAt - prev.createdAt < 5 * 60000;
+        log.append(chatItem(m, group, onDelete, cont));
+        prev = m;
       }
       if (stick) log.scrollTop = log.scrollHeight;
     };
@@ -540,7 +536,7 @@ async function renderGroup(panel, ctx, id) {
     }
   }
 
-  /* ---------- side: leaderboard + shared quizzes */
+  /* ---------- side: members + shared quizzes */
   const shareable = mine.filter((q) => !quizzes.some((x) => x.id === q.id));
   const select = h('select.social-select#social-share-quiz', { 'aria-label': 'Pick one of your quizzes' },
     shareable.map((q) => h('option', { value: q.id }, q.title)));
@@ -590,9 +586,8 @@ async function renderGroup(panel, ctx, id) {
       h('div.social-group-main', chatBlock),
       h('aside.social-group-side',
         h('section.card',
-          h('div.card-kicker', icon('trophy', { size: 14 }), `Leaderboard · ${countLabel(members.length, 'member')}`),
-          leaderboard(members),
-          h('p.tiny-text.muted', 'Ranked by achievements: finish modes in every continent to climb.')),
+          h('div.card-kicker', icon('users', { size: 14 }), `Members (${members.length})`),
+          memberList(members)),
         h('section.card',
           h('div.card-kicker', icon('layers', { size: 14 }), 'Shared quizzes'),
           quizList, shareForm,
@@ -625,7 +620,7 @@ async function renderMessages(panel, ctx, id) {
     h('span.social-conv-body',
       h('span.social-conv-top', h('b', c.other.name), c.last ? timeEl(c.last.createdAt) : null),
       h('span.social-conv-last', c.last ? `${c.last.authorId === ctx.me.id ? 'You: ' : ''}${c.last.body}` : 'No messages yet')),
-    c.unread ? h('span.social-badge', { 'aria-label': countLabel(c.unread, 'unread message') }, String(c.unread)) : null))));
+    c.unread && !(current && c.id === current.id) ? h('span.social-badge', { 'aria-label': countLabel(c.unread, 'unread message') }, String(c.unread)) : null))));
 
   let threadPane;
   if (!current) {

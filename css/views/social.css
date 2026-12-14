@@ -1079,7 +1079,7 @@
 
 /* ==========================================================================
    Accounts (js/views/account.js) and the online community: sign-in, group chat,
-   leaderboards, people. Tokens only.
+   members, people. Tokens only.
    ========================================================================== */
 
 /* --------------------------------------------------------------- account page */
@@ -1405,6 +1405,12 @@
   flex: none;
   text-decoration: none;
 }
+.social-chat-av.is-blank {
+  width: 32px; /* the avatar's width, so a run of messages lines up */
+}
+.social-chatmsg.is-cont {
+  margin-top: -6px;
+}
 .social-chatbubble {
   display: grid;
   gap: 2px;
@@ -1469,63 +1475,6 @@
 }
 .social-chat.is-locked {
   padding: 24px 16px;
-}
-
-/* --------------------------------------------------------------- leaderboard */
-.social-board {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 4px;
-}
-.social-board-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
-  border-radius: var(--radius-sm);
-  font-size: 14px;
-}
-.social-board-row.is-me {
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-}
-.social-board-rank {
-  width: 18px;
-  text-align: center;
-  font-weight: 500;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.social-board-name {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 4px;
-  font-weight: 500;
-}
-.social-board-name a {
-  color: var(--text);
-  text-decoration: none;
-}
-.social-board-name a:hover {
-  color: var(--accent);
-}
-.social-board-sub {
-  flex-basis: 100%;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--muted);
-}
-.social-board-score {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-weight: 500;
-  color: var(--gold);
-  font-variant-numeric: tabular-nums;
 }
 
 /* --------------------------------------------------------------- people */
@@ -1643,4 +1592,19 @@
   .social-chatmsg {
     max-width: 92%;
   }
+}
+
+/* member list on a group page: names link to profiles */
+.social-member-name a {
+  color: var(--text);
+  text-decoration: none;
+}
+.social-member-name a:hover {
+  color: var(--accent);
+}
+.social-member-name .social-flag {
+  margin-left: 6px;
+}
+.social-member-name .uq-you {
+  margin-left: 6px;
 }

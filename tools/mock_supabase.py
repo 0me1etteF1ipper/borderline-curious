@@ -310,7 +310,7 @@ def rpc(name, a, uid):
         for m in sorted([m for m in DB['group_members'] if m['group_id'] == gid], key=lambda m: m['joined_at']):
             p = profile_row(m['user_id'])
             out.append({'id': p['id'], 'name': p['name'], 'avatar': p['avatar'], 'color': p['color'], 'country': p.get('country'),
-                        'summary': p['summary'] if p['show_progress'] else {}, 'role': m['role'], 'joined_at': m['joined_at']})
+                        'role': m['role'], 'joined_at': m['joined_at']})
         return out
     if name == 'start_conversation':
         other = a.get('other')

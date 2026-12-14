@@ -1,7 +1,8 @@
 /**
  * Progress ↔ account sync. While signed in, the player's progress (personal bests, achievements, finished
  * continents, review schedule…) lives in the `progress` table and is merged with each device's copy, so it follows
- * them everywhere. The public part (achievement count, continents mastered…) goes to their profile's `summary`.
+ * them everywhere. The public part (achievement count, continents mastered…) goes to their profile's `summary`
+ * (shown on their profile page; hidden when they turn "show my progress" off).
  *
  *   startSync({ onAsk })           once at boot (main.js)
  *   sync.status                    { state: 'off'|'idle'|'syncing'|'error', at: time of the last good sync, error }
@@ -44,7 +45,7 @@ const serial = (fn) => (busy = busy.then(fn, fn));
 
 const userId = () => account.user?.id || null;
 
-/** What other players see on your profile (and in group leaderboards). */
+/** What other players see on your profile. */
 export function publicSummary() {
   const s = store.getState();
   const got = s.achievements || {};

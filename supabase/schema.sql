@@ -372,12 +372,11 @@ language sql stable security definer set search_path = public as $$
   select invite_code from groups where id = gid and public.is_group_member(gid)
 $$;
 
--- Members of a group with their public learning summary (for the group leaderboard).
+-- Members of a group (display info and role), oldest first.
 create or replace function public.group_roster(gid uuid) returns table (
-  id uuid, name text, avatar text, color text, country text, summary jsonb, role text, joined_at timestamptz)
+  id uuid, name text, avatar text, color text, country text, role text, joined_at timestamptz)
 language sql stable security definer set search_path = public as $$
-  select p.id, p.name, p.avatar, p.color, p.country,
-         case when p.show_progress then p.summary else '{}'::jsonb end, m.role, m.joined_at
+  select p.id, p.name, p.avatar, p.color, p.country, m.role, m.joined_at
   from group_members m join profiles p on p.id = m.user_id
   join groups g on g.id = m.group_id
   where m.group_id = gid and (g.visibility = 'public' or public.is_group_member(gid))
