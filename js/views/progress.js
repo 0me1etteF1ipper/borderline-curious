@@ -24,6 +24,8 @@ export function mount(root) {
   const offs = [];
 
   const page = h('div.page.prog');
+  const narrow = window.matchMedia('(max-width: 600px)');
+  const groupOpen = new Map(); // achievement group key → open
   root.append(page);
 
   /* ---------------------------------------------------------------- header */
@@ -110,14 +112,18 @@ export function mount(root) {
           h('span', on ? new Date(got[a.id]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : a.desc),
           h('em.prog-tier', a.tier)));
     };
+    // Each group folds open/closed: all open on wide screens, folded on phones (75 medals in one column is a lot).
+    // The choice survives re-renders while the page is open.
     const groups = ACH_GROUPS.map((g) => {
       const items = ACHIEVEMENTS.filter((a) => a.group === g.key);
       const done = items.filter((a) => got[a.id]).length;
-      return h('section.prog-ach-group',
-        h('div.prog-ach-group-head',
+      if (!groupOpen.has(g.key)) groupOpen.set(g.key, !narrow.matches);
+      return h('details.prog-ach-group', { open: groupOpen.get(g.key), ontoggle: (e) => groupOpen.set(g.key, e.currentTarget.open) },
+        h('summary.prog-ach-group-head',
           h('h3', g.label),
           h('span.muted', `${done} / ${items.length}`),
-          h('div.progress.prog-ach-bar', h('i', { style: `width:${items.length ? (done / items.length) * 100 : 0}%` }))),
+          h('div.progress.prog-ach-bar', h('i', { style: `width:${items.length ? (done / items.length) * 100 : 0}%` })),
+          icon('chevron-down', { size: 18 })),
         h('div.prog-ach-grid', items.map(medal)));
     });
     return h('section.card.prog-ach',

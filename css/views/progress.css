@@ -80,8 +80,17 @@
 
 /* achievements, one group per continent (then the world, then Godlike) */
 .prog-ach-rule { margin: -6px 0 18px; font-size: 13px; color: var(--muted); }
-.prog-ach-group + .prog-ach-group { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
-.prog-ach-group-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.prog-ach-group + .prog-ach-group { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+@media (max-width: 600px) {
+  .prog-ach-group + .prog-ach-group { margin-top: 10px; padding-top: 10px; }
+  .prog-ach-group-head { min-height: 44px; }
+}
+.prog-ach-group-head { display: flex; align-items: center; gap: 12px; min-height: 32px; cursor: pointer; list-style: none; border-radius: var(--radius-sm); }
+.prog-ach-group-head::-webkit-details-marker { display: none; }
+.prog-ach-group-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.prog-ach-group-head .icon { flex: none; color: var(--muted); transition: transform 0.2s ease; }
+.prog-ach-group:not([open]) .prog-ach-group-head .icon { transform: rotate(-90deg); }
+.prog-ach-group[open] .prog-ach-group-head { margin-bottom: 12px; }
 .prog-ach-group-head h3 { margin: 0; font-size: 15px; }
 .prog-ach-group-head .muted { font-size: 13px; font-variant-numeric: tabular-nums; }
 .prog-ach-bar { flex: 1; max-width: 160px; height: 6px; margin-left: auto; }

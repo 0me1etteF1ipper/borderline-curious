@@ -16,6 +16,17 @@
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
   <meta name="twitter:card" content="summary_large_image">
+  <!-- The saved theme before the first paint, so Light/Sepia don't flash dark (applyTheme in js/views/settings.js
+       does the rest, and owns the list of themes) -->
+  <script>
+    try {
+      const t = (JSON.parse(localStorage.getItem('orbis.v1') || '{}').settings || {}).theme;
+      if (t) {
+        document.documentElement.dataset.theme = t;
+        document.documentElement.dataset.scheme = t === 'light' || t === 'sepia' ? 'light' : 'dark';
+      }
+    } catch (e) { /* no saved progress yet: Dark */ }
+  </script>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="assets/icons/icon-192.png" type="image/png" sizes="192x192">
   <!-- Installable app (Android, Chrome/Edge on computers): manifest + service worker (sw.js, js/core/install.js) -->

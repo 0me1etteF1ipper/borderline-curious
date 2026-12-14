@@ -56,7 +56,8 @@ python3 tools/shot.py --nav "http://localhost:8000/#/play/flags?region=europe" -
 ## Layout & file ownership
 
 ```
-index.html               all <link>/<script> tags (pre-wired for every feature, so do not add more)
+index.html               all <link>/<script> tags (pre-wired for every feature, so do not add more); a tiny inline
+                         script applies the saved theme before the first paint (keep it in step with THEMES)
 manifest.webmanifest     installable app (PWA) manifest; sw.js service worker (offline)  [core]
 css/base.css             UI tokens per theme (dark, light, black, dusk, sepia), reset, top bar [core]
 css/components.css       buttons, cards, chips, segmented, modal, toast, hues   [core]
