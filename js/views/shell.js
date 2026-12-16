@@ -1,5 +1,6 @@
 /**
- * Top bar: brand, navigation, account (when accounts are switched on: your avatar, or "Sign in"), settings.
+ * Top bar: brand, navigation, search (opens the command palette, also Ctrl+K / ⌘K; js/views/palette.js), account
+ * (when accounts are switched on: your avatar, or "Sign in"), settings.
  * A dot on Community means unread group or direct messages (checked every minute while signed in).
  * (No XP/levels/daily goal or day streak: removed at the user's request.)
  */
@@ -26,7 +27,18 @@ export function mountShell(el) {
   el.replaceChildren(h('div.topbar-inner', brand, nav, right));
 
   const settingsBtn = h('button.btn.btn-icon.btn-ghost', { type: 'button', title: 'Settings', 'aria-label': 'Settings', onclick: openSettings }, icon('sliders'));
-  right.replaceChildren(settingsBtn);
+  // Search / command palette: the button, and Ctrl+K (⌘K on a Mac) from anywhere.
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  const palette = () => import('./palette.js').then((m) => m.openPalette());
+  const searchBtn = h('button.btn.btn-ghost.btn-sm.topbar-search', { type: 'button', 'aria-label': 'Search', title: `Search (${mac ? '⌘' : 'Ctrl+'}K)`, onclick: palette },
+    icon('search', { size: 16 }), h('span.topbar-search-label', 'Search'), h('kbd.topbar-kbd', mac ? '⌘K' : 'Ctrl K'));
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      palette();
+    }
+  });
+  right.replaceChildren(searchBtn, settingsBtn);
 
   if (account.available) {
     const slot = h('span.topbar-account');

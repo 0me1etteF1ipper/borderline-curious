@@ -47,6 +47,7 @@ const VIEWS = {
   userquiz: () => import('./views/userquiz.js'),
   social: () => import('./views/social.js'),
   account: () => import('./views/account.js'),
+  palette: () => import('./views/palette.js'), // not a route: the Ctrl+K search (listed so it is cached for offline)
 };
 
 const lazy = (load) => async (root, params, query) => {
