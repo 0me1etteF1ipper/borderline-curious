@@ -994,3 +994,136 @@
     height: 46px;
   }
 }
+
+/* --------------------------------------------------------------- Atlas reading (data/atlas.json) */
+
+.atlas-about-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+.atlas-ext {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--accent);
+  text-decoration: none;
+}
+.atlas-ext:hover {
+  text-decoration: underline;
+}
+.atlas-capital-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.atlas-cap-meta {
+  margin-top: 8px;
+  gap: 4px;
+}
+.atlas-cap-meta .atlas-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--surface);
+}
+.atlas-cap-meta .icon {
+  color: var(--muted);
+}
+.atlas-cap-about {
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.atlas-dyk {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.atlas-dyk li {
+  position: relative;
+  padding: 10px 12px 10px 34px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.atlas-dyk li::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: 17px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+.atlas-dyk.is-capital {
+  margin-top: 10px;
+  gap: 6px;
+}
+.atlas-dyk.is-capital li {
+  padding: 8px 10px 8px 28px;
+  background: var(--surface);
+  font-size: 13.5px;
+}
+.atlas-dyk.is-capital li::before {
+  left: 11px;
+  top: 15px;
+  width: 6px;
+  height: 6px;
+  background: var(--m-missed);
+}
+.atlas-lang-group {
+  display: grid;
+  gap: 6px;
+}
+.atlas-lang-group + .atlas-lang-group {
+  margin-top: 12px;
+}
+.atlas-more summary {
+  margin-top: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent);
+}
+.atlas-more[open] summary {
+  margin-bottom: 6px;
+}
+.atlas-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.atlas-links .atlas-ext {
+  margin: 0;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-2);
+  color: var(--text);
+}
+.atlas-links .atlas-ext:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  text-decoration: none;
+}
+.atlas-links .atlas-ext .icon {
+  color: var(--accent);
+}
+.atlas-credit {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}

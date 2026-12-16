@@ -39,6 +39,12 @@ python3 tools/shot.py --nav "http://localhost:8000/#/play/flags?region=europe" -
   `isInstalled()` for the Install button on home and in Settings). New screens/modes are picked up automatically
   via `VIEWS` in js/main.js and the registry. Check installability with
   `tools/shot.py --nav http://localhost:8000/ --wait 2000 --cdp Page.getInstallabilityErrors`.
+- Atlas reading: `python3 -I tools/build_atlas.py --fetch <raw_dir>` (Wikidata entity API + Wikipedia summaries;
+  re-run on the same dir to resume) then `--build <raw_dir> .` writes `data/atlas.json`; `--check` lists capitals
+  where Wikidata disagrees with countries.json. Fun facts are hand-written in `tools/atlas_facts.json` (keep them
+  well-established; fix them there, not in data/). Base-data corrections (official languages, currencies, official
+  names, capitals such as Equatorial Guinea's move to Ciudad de la Paz in 2026) live in the tables at the top of
+  tools/build_data.py.
 - Grow the Map data: `python3 -I tools/build_pairs.py --report` rebuilds `data/pairs.json` (every nameable border
   pair, coastline-by-ocean, and each country's outlying parts) from `data/world.topo.json` + `data/countries.json`;
   re-run it after a data rebuild or a change to the island rules in tools/build_shapes.py.
@@ -80,9 +86,10 @@ supabase/schema.sql      the whole database: tables, views, RPCs, Row Level Secu
 docs/COMMUNITY.md        accounts + online community: how to connect a Supabase project, how it fits together
 docs/screenshots/        README images (WebP) + social-card.jpg (link previews; og:image in index.html)
 vendor/                  d3 + topojson-client (offline)
-data/                    countries.json, world.topo.json, pairs.json, shapes.json (generated, do not hand-edit) [data-curator]
+data/                    countries.json, world.topo.json, pairs.json, shapes.json, atlas.json (generated, do not hand-edit) [data-curator]
 assets/flags/<iso2>.svg  197 flag SVGs (flag-icons, MIT); assets/icons/ app icons (any + maskable, 192/512)
-tools/                   build_data.py [data-curator], build_pairs.py, build_shapes.py, serve.py, shot.py,
+tools/                   build_data.py [data-curator], build_atlas.py + atlas_facts.json (Atlas reading), build_pairs.py,
+                         build_shapes.py, serve.py, shot.py,
                          mock_supabase.py (in-memory Supabase stand-in for testing accounts + community)
 ```
 
@@ -145,6 +152,7 @@ Small helpers belong inside your own module.
   `countryDistance(idA,idB)` (km between borders, 0 for neighbours), `pointToCountry(lonlat,id)`, `countryAt(lonlat)`,
   `fmtArea`, `fmtPopulation`, `fmtKm`. `loadShapes()` → Map id → `{ w, h, d, dots?, sparse? }` silhouettes from
   `data/shapes.json` (fetched on first use; no entry for Vatican City, Monaco, San Marino, Nauru).
+  `loadAtlas()` → the Atlas reading from `data/atlas.json` (fetched on first use; see js/core/data.js for the shape).
 - Matching (`js/core/match.js`) is forgiving but never guesses: case, accents, punctuation and spaces don't matter
   ("newzealand"), "and/the/of" are optional ("Bosnia Herzegovina"), abbreviations expand ("S Korea", "Dem Rep
   Congo", "Czech Rep", "Solomon Is", UK/USA/DRC/UAE/GB/RSA…), and "Congo"/"Korea" are shared by two countries.
@@ -287,8 +295,11 @@ instead of the stat tiles, was not wanted.)
   (`focusRegion`), Random button. Tooltips with country names; territories show "Greenland · Denmark".
 - Select (click / search / `#/atlas/:id`): state `selected`, neighbours `neighbor`, `zoomToCountry`, capital
   marker, `store.markAtlasSeen(id)`, `history.replaceState` the URL. Panel: flag-lg, name + official, continent and
-  subregion chips, facts (capital + note, population + rank, area + rank, density, landlocked, languages,
-  currencies, demonym, UN status), neighbour chips (click to select), CTAs:
+  subregion chips, About (Wikipedia summary + link), the capital (note, population, elevation, founded, summary,
+  fun facts, link), "Did you know?", population/area/density with ranks, Languages (official + also spoken, "Show
+  more"), Good to know (currencies, demonym, coast, UN status, calling code, web domain, driving side, highest point,
+  anthem), neighbour chips (click to select), Learn more (Wikipedia, Wikivoyage, OpenStreetMap,
+  credits). The reading comes from `loadAtlas()` (data/atlas.json), so the panel re-renders when it arrives. CTAs:
   "Quiz this region" → `#/play/find?region=…`, "Name its neighbours" → `#/play/neighbors?ids=ID` (when it has any).
 - No selection: a welcoming intro + continent counts + tips. Esc clears selection. Territory click → small card.
 

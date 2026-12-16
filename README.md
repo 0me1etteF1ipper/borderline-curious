@@ -77,7 +77,7 @@ install icon at the right end of the address bar.
     <td width="50%" valign="top">
       <img src="docs/screenshots/atlas.webp" alt="The Atlas: a country selected with its neighbours, capital and key numbers"><br>
       <b>Atlas</b><br>
-      Study mode: flag, capital, neighbours, languages and rankings for all 197 countries.
+      Study mode for all 197 countries: an overview, the capital and its story, every language spoken, fun facts, rankings, and links to read more.
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/community.webp" alt="Community: fan-favourite lists such as landlocked countries and island nations"><br>

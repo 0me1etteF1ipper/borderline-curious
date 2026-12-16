@@ -96,6 +96,6 @@ export function openSettings() {
           }
         },
       }, icon('refresh', { size: 15 }), 'Reset')),
-    h('p.small.muted.settings-foot', 'Data: Natural Earth, mledoze/countries, World Bank, flag-icons. Progress is stored only on this device.'));
+    h('p.small.muted.settings-foot', 'Data: Natural Earth, mledoze/countries, World Bank, Wikidata, Wikipedia (CC BY-SA), flag-icons. Progress is stored only on this device.'));
   modal({ title: 'Settings', body, actions: [{ label: 'Done', kind: 'primary', autofocus: true }] });
 }

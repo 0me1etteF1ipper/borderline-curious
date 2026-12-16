@@ -5,10 +5,15 @@
  *
  * Panel modes: 'intro' (nothing selected), 'country', 'territory'. Selecting a country highlights it and its
  * neighbours, zooms in, drops a capital marker, marks it as seen and updates the URL without re-mounting.
+ *
+ * The country panel also shows the Atlas reading from data/atlas.json (loadAtlas(), fetched when the Atlas opens):
+ * an About summary, the capital's own summary and facts, "Did you know?" fun facts, every language (official and
+ * also spoken), quick facts (calling code, web domain, driving side, highest point, anthem) and
+ * links to Wikipedia, Wikivoyage and OpenStreetMap. Until (or unless) it loads, the panel shows the basics.
  */
 import { h, prefersReducedMotion } from '../core/dom.js';
 import { icon } from '../core/icons.js';
-import { geo, REGIONS, regionOf, countriesIn, flagUrl, fmtArea, fmtPopulation, mapOptionsForRegion } from '../core/data.js';
+import { geo, REGIONS, regionOf, countriesIn, flagUrl, fmtArea, fmtPopulation, mapOptionsForRegion, loadAtlas } from '../core/data.js';
 import { norm } from '../core/match.js';
 import { WorldMap } from '../map/worldmap.js';
 import * as store from '../core/store.js';
@@ -27,6 +32,14 @@ const TIPS = [
 const fmtDensity = (d) => `${d >= 100 ? Math.round(d).toLocaleString('en-US') : d >= 10 ? d.toFixed(1) : d.toFixed(2)} people / km²`;
 const rotateFor = (regionKey) => mapOptionsForRegion(regionKey).rotate;
 const isTyping = (t) => t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+
+const wikiUrl = (title, site = 'wikipedia') => `https://en.${site}.org/wiki/${encodeURIComponent(String(title).replace(/ /g, '_'))}`;
+const fmtYear = (y) => (y < 0 ? `${-y} BC` : String(y));
+const fmtMetres = (m) => `${Math.round(m).toLocaleString('en-US')} m`;
+const LANGS_SHOWN = 10; // "also spoken" languages before "Show all"
+
+/** An external link (opens in a new tab). */
+const extLink = (href, ...children) => h('a.atlas-ext', { href, target: '_blank', rel: 'noopener noreferrer' }, ...children);
 
 let densityRanks = null;
 function densityOf(c) {
@@ -84,6 +97,18 @@ function factRow(ic, label, ...content) {
     h('div.atlas-fact-body', h('span.atlas-label', label), h('div.atlas-value', content)));
 }
 
+/** Quick facts from Wikidata as rows for "Good to know". */
+function quickRows(q) {
+  if (!q) return [];
+  const rows = [];
+  if (q.calling) rows.push(factRow('info', 'Calling code', q.calling));
+  if (q.tld) rows.push(factRow('globe', 'Web domain', q.tld));
+  if (q.drives) rows.push(factRow('arrow-right', 'Drives on the', q.drives === 'left' ? 'Left' : 'Right'));
+  if (q.highest?.name) rows.push(factRow('mountain', 'Highest point', q.highest.name, q.highest.m ? h('div.atlas-sub', fmtMetres(q.highest.m)) : null));
+  if (q.anthem) rows.push(factRow('volume', 'National anthem', q.anthem));
+  return rows;
+}
+
 /* ------------------------------------------------------------------ mount */
 
 export function mount(root, params = {}, query = {}) {
@@ -106,6 +131,13 @@ export function mount(root, params = {}, query = {}) {
   let items = []; // current suggestion items
   let activeIdx = -1;
   let destroyed = false;
+  let reading = null; // data/atlas.json once loaded
+
+  // The Atlas reading arrives a moment after the map: redraw the panel when it does.
+  loadAtlas().then((d) => {
+    reading = d;
+    if (!destroyed && selectedId) renderPanel();
+  }, (e) => console.warn('[atlas] extra reading unavailable', e));
 
   /* ------------------------------------------------------------ layout */
 
@@ -556,12 +588,45 @@ export function mount(root, params = {}, query = {}) {
         h(`span.badge${c.un ? '.badge-good' : ''}`, c.un ? icon('check', { size: 12 }) : icon('info', { size: 12 }), un)),
       h('button.btn.btn-ghost.btn-icon.btn-sm.atlas-close', { type: 'button', title: 'Clear selection (Esc)', 'aria-label': 'Clear selection', onclick: () => clearSelection() }, icon('x', { size: 16 })));
 
+    const more = reading?.countries?.[c.id] || null;
+    const cap = more?.capital || null;
+    const capMeta = cap ? [
+      cap.population ? h('span.atlas-tag', icon('users', { size: 13 }), `${fmtPopulation(cap.population)} people${cap.popYear ? ` (${cap.popYear})` : ''}`) : null,
+      cap.elevation != null && Math.abs(cap.elevation) >= 1 ? h('span.atlas-tag', icon('mountain', { size: 13 }), cap.elevation < 0 ? `${fmtMetres(-cap.elevation)} below sea level` : `${fmtMetres(cap.elevation)} above sea level`) : null,
+      cap.founded ? h('span.atlas-tag', icon('calendar', { size: 13 }), `Founded ${fmtYear(cap.founded)}`) : null,
+    ].filter(Boolean) : [];
     const capital = h('section.atlas-capital',
       h('div.atlas-stat-ic.is-capital', icon('map-pin', { size: 17 })),
-      h('div',
+      h('div.atlas-capital-body',
         h('span.atlas-label', /\bcapitals\b|\b(?:two|three) capital/i.test(c.capitalNote || '') ? 'Capitals' : 'Capital'),
         h('div.atlas-capital-name', c.capital || 'None'),
-        c.capitalNote ? h('p.atlas-note', c.capitalNote) : null));
+        c.capitalNote ? h('p.atlas-note', c.capitalNote) : null,
+        capMeta.length ? h('div.atlas-tags.atlas-cap-meta', capMeta) : null,
+        cap?.about ? h('p.atlas-cap-about', cap.about) : null,
+        cap?.facts?.length ? h('ul.atlas-dyk.is-capital', cap.facts.map((f) => h('li', f))) : null,
+        cap?.wikipedia ? extLink(wikiUrl(cap.wikipedia), `More about ${c.capital}`, icon('arrow-right', { size: 14 })) : null));
+
+    const about = more?.about ? h('section.atlas-section.atlas-about',
+      h('p.atlas-about-text', more.about),
+      more.links?.wikipedia ? extLink(wikiUrl(more.links.wikipedia), 'Read more on Wikipedia', icon('arrow-right', { size: 14 })) : null) : null;
+
+    const dyk = more?.facts?.length ? h('section.atlas-section',
+      h('h3.card-kicker', icon('lightbulb', { size: 14 }), 'Did you know?'),
+      h('ul.atlas-dyk', more.facts.map((f) => h('li', f)))) : null;
+
+    // Languages: every official one, then the others spoken there (most speakers first where known).
+    const official = more?.languages?.official?.length ? more.languages.official : c.languages || [];
+    const others = more?.languages?.other || [];
+    const restTotal = more?.languages?.otherTotal || others.length;
+    const langTags = (list) => h('div.atlas-tags', list.map((l) => h('span.atlas-tag', l)));
+    const languages = h('section.atlas-section',
+      h('h3.card-kicker', icon('languages', { size: 14 }), 'Languages'),
+      h('div.atlas-lang-group', h('span.atlas-label', official.length > 1 ? 'Official languages' : 'Official language'), official.length ? langTags(official) : h('p.atlas-note', 'No official language is set by law.')),
+      others.length ? h('div.atlas-lang-group',
+        h('span.atlas-label', 'Also spoken'),
+        langTags(others.slice(0, LANGS_SHOWN)),
+        others.length > LANGS_SHOWN ? h('details.atlas-more', h('summary', `Show ${others.length - LANGS_SHOWN} more`), langTags(others.slice(LANGS_SHOWN))) : null,
+        restTotal > others.length ? h('p.atlas-sub', `Wikidata lists ${restTotal} other languages spoken here; these are the biggest.`) : null) : null);
 
     const numbers = h('section.atlas-section',
       h('h3.card-kicker', icon('bar-chart', { size: 14 }), 'By the numbers'),
@@ -572,17 +637,16 @@ export function mount(root, params = {}, query = {}) {
           dens != null && c.population < 1000 ? 'Tiny population, tiny area.' : null)));
 
     const people = h('section.atlas-section',
-      h('h3.card-kicker', icon('languages', { size: 14 }), 'People and places'),
+      h('h3.card-kicker', icon('info', { size: 14 }), 'Good to know'),
       h('div.atlas-facts',
-        factRow('languages', c.languages && c.languages.length > 1 ? 'Languages' : 'Language',
-          h('div.atlas-tags', (c.languages || []).map((l) => h('span.atlas-tag', l)))),
         factRow('coins', c.currencies && c.currencies.length > 1 ? 'Currencies' : 'Currency',
           c.currencies && c.currencies.length
           ? h('div.atlas-tags', c.currencies.map((cu) => h('span.atlas-tag', `${cu.name}`, cu.symbol ? h('span.atlas-code', ` ${cu.symbol}`) : null)))
           : '—'),
         factRow('users', 'Demonym', c.demonym || '—'),
         factRow(c.landlocked ? 'mountain' : 'anchor', 'Coast', c.landlocked ? 'Landlocked' : 'Has a coastline'),
-        factRow('landmark', 'Status', un, disputed ? h('div.atlas-sub', 'Recognition of its status varies between countries.') : null)));
+        factRow('landmark', 'Status', un, disputed ? h('div.atlas-sub', 'Recognition of its status varies between countries.') : null),
+        ...quickRows(more?.quick)));
 
     const nbrs = (c.neighbors || []).slice().sort((a, b) => a.name.localeCompare(b.name));
     const neighbours = h('section.atlas-section',
@@ -596,7 +660,17 @@ export function mount(root, params = {}, query = {}) {
       h('a.btn.btn-primary', { href: `#/play/find?region=${c.region}`, title: `Find-on-the-map quiz for ${reg.label}` }, icon('map', { size: 16 }), 'Quiz this region'),
       nbrs.length ? h('a.btn.btn-secondary', { href: `#/play/neighbors?ids=${c.id}` }, icon('users', { size: 16 }), 'Name its neighbours') : null);
 
-    return h('div.atlas-pane.atlas-country', head, h('div.atlas-scroll', capital, numbers, people, neighbours), cta);
+    const links = more?.links || {};
+    const learn = links.wikipedia || links.wikivoyage || links.osm ? h('section.atlas-section.atlas-learn',
+      h('h3.card-kicker', icon('book-open', { size: 14 }), 'Learn more'),
+      h('div.atlas-links',
+        links.wikipedia ? extLink(wikiUrl(links.wikipedia), icon('book-open', { size: 15 }), 'Wikipedia') : null,
+        links.wikivoyage ? extLink(wikiUrl(links.wikivoyage, 'wikivoyage'), icon('compass', { size: 15 }), 'Travel guide') : null,
+        links.osm ? extLink(`https://www.openstreetmap.org/relation/${encodeURIComponent(links.osm)}`, icon('map', { size: 15 }), 'OpenStreetMap') : null),
+      h('p.atlas-credit', 'Summaries from Wikipedia (CC BY-SA 4.0). Languages and quick facts from Wikidata.')) : null;
+
+    return h('div.atlas-pane.atlas-country', head,
+      h('div.atlas-scroll', ...[about, capital, dyk, numbers, languages, people, neighbours, learn].filter(Boolean)), cta);
   }
 
   function territoryPane(f) {
