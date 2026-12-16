@@ -114,53 +114,6 @@
   color: var(--muted);
 }
 
-/* --------------------------------------------------------------- feature cards */
-
-.feature-row {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-}
-@media (max-width: 1200px) {
-  .feature-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-.feature-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-.feature-card:hover {
-  border-color: var(--border-2);
-}
-.feature-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-.feature-card h3 {
-  margin: 0;
-  font-size: 19px;
-}
-.feature-card p {
-  flex: 1;
-  margin: 0;
-  font-size: 14px;
-}
-.feature-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 14px;
-}
-.daily-card.is-done {
-  border-color: color-mix(in srgb, var(--good) 40%, transparent);
-}
-
 /* --------------------------------------------------------------- quiz grid */
 
 .section-head {
@@ -276,9 +229,6 @@
   .hero {
     grid-template-columns: minmax(0, 1fr);
   }
-  .feature-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .hero-map {
     height: 280px;
   }
@@ -310,12 +260,10 @@
 
 /* --------------------------------------------------------------- coming soon states */
 
-.quiz-card.is-soon,
-.feature-card.is-soon {
+.quiz-card.is-soon {
   cursor: default;
 }
-.quiz-card.is-soon .qc-icon,
-.feature-card.is-soon .feature-icon {
+.quiz-card.is-soon .qc-icon {
   opacity: 0.7;
 }
 .quiz-card.is-soon .qc-title,
@@ -327,9 +275,6 @@
   transform: none;
   border-color: var(--border-2);
   box-shadow: none;
-}
-.feature-card.is-soon:hover {
-  transform: none;
 }
 .qc-play.is-muted {
   color: var(--muted);
@@ -344,18 +289,6 @@
 
 /* Phones: compact quiz rows (icon left, text right) so ten modes do not mean ten screens of scrolling */
 @media (max-width: 720px) {
-  .feature-row {
-    gap: 12px;
-  }
-  .feature-card {
-    padding: 16px;
-  }
-  .feature-top {
-    margin-bottom: 4px;
-  }
-  .feature-foot {
-    margin-top: 8px;
-  }
   .hero-map {
     height: 250px;
   }
@@ -439,5 +372,54 @@
   }
   .region-chip {
     flex: none;
+  }
+}
+
+/* --------------------------------------------------------------- community preview (below the quiz modes) */
+
+.home-community {
+  display: grid;
+  gap: 0;
+  margin-top: 12px;
+  padding-top: 26px;
+  border-top: 1px solid var(--border);
+}
+.home-community .section-head {
+  align-items: flex-end;
+}
+.home-community-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.home-community-more {
+  justify-self: center;
+  margin-top: 18px;
+}
+@media (max-width: 1100px) {
+  .home-community-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .home-community {
+    padding-top: 20px;
+  }
+  .home-community-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .home-community-more {
+    justify-self: stretch;
+    justify-content: center;
+    height: 48px;
+  }
+  /* compact rows on phones: the whole card is the link, so the "Not played yet · Play" foot can go */
+  .home-community-grid .community-card {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+  .home-community-grid .community-card-foot {
+    display: none;
   }
 }

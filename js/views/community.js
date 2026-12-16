@@ -127,6 +127,16 @@ export function mount(root) {
 
 /* ------------------------------------------------------------------ cards */
 
+/** How many community quizzes the browse page has (lists + border challenges). */
+export const communityCount = () => LISTS.length + BORDER_CHALLENGES.length;
+
+/** A few favourite lists as cards, for the Community preview on the home page (at most 4: the user's choice). */
+const HOME_PICKS = ['landlocked', 'islands', 'eu', 'two-letters'];
+export function featuredCards() {
+  return HOME_PICKS.map((key) => LISTS.find((l) => l.key === key)).filter(Boolean).slice(0, 4)
+    .map((l, i) => listCard(l, l.ids().length, i));
+}
+
 function bestLine(key) {
   const best = store.bestFor('list', `list:${key}`);
   if (!best) return null;

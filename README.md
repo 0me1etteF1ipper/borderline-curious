@@ -99,9 +99,7 @@ install icon at the right end of the address bar.
   </tr>
 </table>
 
-Also inside: **Name the Highlighted**, **Neighbours** (name everything that borders a country), a **Daily
-Challenge** that's the same for everyone, and **Smart Review**, which brings back what you missed at the right
-time. Every quiz works for the whole world or one continent: 197 countries, the 193 UN members plus Vatican City,
+Also inside: **Name the Highlighted** and **Neighbours** (name everything that borders a country). Every quiz works for the whole world or one continent: 197 countries, the 193 UN members plus Vatican City,
 Palestine, Kosovo and Taiwan.
 
 ### Made for learning

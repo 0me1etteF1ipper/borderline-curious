@@ -1,11 +1,13 @@
 /**
- * Home dashboard (#/): hero + spotlight map, daily challenge, smart review, atlas, region chips, quiz grid, setup sheet.
+ * Home (#/): hero + spotlight map, the quiz modes (region chips + grid + setup sheet), then a Community preview
+ * (4 favourite lists + "Explore all"). No Daily Challenge, Smart Review or Atlas cards: removed at the user's request
+ * (2026-12-16); the Atlas is in the top bar.
  */
 import { h, fmtTime, pct } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import * as store from '../core/store.js';
 import { geo, REGIONS, regionOf, countriesIn, flagUrl, fmtPopulation } from '../core/data.js';
-import { QUIZZES, getQuiz, MODE_LABELS, isPlayable, FEATURES } from '../quiz/registry.js';
+import { QUIZZES, MODE_LABELS, isPlayable, FEATURES } from '../quiz/registry.js';
 import { toast } from '../core/fx.js';
 import { navigate } from '../core/router.js';
 import { modal } from '../core/fx.js';
@@ -14,6 +16,7 @@ import { segmented } from './settings.js';
 import { todayKey } from '../core/rng.js';
 import { ACHIEVEMENTS } from '../core/achievements.js';
 import { canInstall, promptInstall, onInstallChange } from '../core/install.js';
+import { featuredCards, communityCount } from './community.js';
 
 const greeting = () => {
   const hr = new Date().getHours();
@@ -36,7 +39,7 @@ export function mountHome(root) {
     h('div.hero-text',
       h('div.eyebrow', `${greeting()}${store.setting('name') ? ', ' + store.setting('name') : ''}`),
       h('h1.hero-title', 'Learn the world, ', h('span.grad-text', 'one country at a time.')),
-      h('p.hero-sub', `${geo.countries.length} countries · ${readyModes} quiz modes${readyModes < QUIZZES.length ? `, ${QUIZZES.length - readyModes} more on the way` : ''} · daily challenge · spaced-repetition review · progress saved on this device`),
+      h('p.hero-sub', `${geo.countries.length} countries · ${readyModes} quiz modes${readyModes < QUIZZES.length ? `, ${QUIZZES.length - readyModes} more on the way` : ''} · achievements for every continent · ${communityCount()} community quizzes`),
       h('div.hero-stats',
         statTile('trophy', `${unlocked} / ${ACHIEVEMENTS.length}`, 'Achievements', unlocked ? '.is-hot' : ''),
         statTile('play', String(state.stats.quizzes), state.stats.quizzes === 1 ? 'Quiz played' : 'Quizzes played'),
@@ -44,66 +47,13 @@ export function mountHome(root) {
         statTile('target', acc == null ? '—' : `${acc}%`, 'Accuracy'))),
     h('div.hero-visual', mapBox, spotlight));
 
-  // ---------- feature cards
-  const done = store.dailyDone();
-  const daily = getQuiz('daily');
-  const soonFoot = (label) => h('div.feature-foot', h('span.small.muted', label), h('span.badge.badge-soon', icon('sparkles', { size: 13 }), 'Coming soon'));
-  const dailyCard = !isPlayable('daily')
-    ? h('section.card.feature-card.daily-card.is-soon',
-        h('div.feature-top', h(`div.feature-icon.hue-${daily.hue}`, icon('calendar', { size: 22 })), h('span.badge.badge-gold', 'New every day')),
-        h('h3', 'Daily Challenge'),
-        h('p.muted', daily.tagline),
-        soonFoot(new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })))
-    : h(`section.card.feature-card.daily-card${done ? '.is-done' : ''}`,
-    h('div.feature-top', h(`div.feature-icon.hue-${daily.hue}`, icon('calendar', { size: 22 })), h('span.badge.badge-gold', 'New every day')),
-    h('h3', 'Daily Challenge'),
-    h('p.muted', done ? `Done for today: ${done.score}/${done.total}. A new set unlocks at midnight.` : daily.tagline),
-    h('div.feature-foot',
-      h('span.small.muted', new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })),
-      done
-        ? h('button.btn.btn-ghost.btn-sm', { type: 'button', onclick: () => navigate('#/play/daily') }, icon('refresh', { size: 15 }), 'Replay')
-        : h('button.btn.btn-gold.btn-sm', { type: 'button', onclick: () => navigate('#/play/daily') }, icon('play', { size: 15 }), 'Play now')));
-
-  const due = store.totalDue();
-  const hasHistory = Object.keys(state.mastery).length > 0;
-  const reviewCard = !isPlayable('review')
-    ? h('section.card.feature-card.review-card.is-soon',
-        h('div.feature-top', h('div.feature-icon.hue-teal', icon('graduation-cap', { size: 22 }))),
-        h('h3', 'Smart Review'),
-        h('p.muted', 'Spaced-repetition practice that brings back what you miss at just the right moment.'),
-        soonFoot('Spaced repetition'))
-    : h('section.card.feature-card.review-card',
-    h('div.feature-top', h('div.feature-icon.hue-teal', icon('graduation-cap', { size: 22 })), due ? h('span.badge.badge-accent', `${due} due`) : null),
-    h('h3', 'Smart Review'),
-    h('p.muted', due
-      ? `${due} item${due === 1 ? ' is' : 's are'} ready for review. Practising at the right moment makes it stick.`
-      : hasHistory ? 'Nothing due right now. We will bring back what you miss at just the right time.'
-        : 'Your review queue builds as you play. Missed answers come back on a smart schedule.'),
-    h('div.feature-foot',
-      h('span.small.muted', 'Spaced repetition'),
-      h('button.btn.btn-sm.' + (due ? 'btn-primary' : 'btn-ghost'), { type: 'button', onclick: () => navigate('#/play/review') }, icon('play', { size: 15 }), due ? 'Review now' : 'Practice')));
-
-  const communityCard = h('section.card.feature-card.community-card',
-    h('div.feature-top', h('div.feature-icon.hue-violet', icon('users', { size: 22 })), h('span.badge', '50+ quizzes')),
-    h('h3', 'Community'),
-    h('p.muted', 'Fan favourites like landlocked countries and first-two-letters, plus quizzes you make and share.'),
-    h('div.feature-foot',
-      h('a.btn.btn-ghost.btn-sm', { href: '#/create' }, icon('plus', { size: 15 }), 'Make one'),
-      h('a.btn.btn-primary.btn-sm', { href: '#/community' }, icon('compass', { size: 15 }), 'Browse')));
-
-  const atlasCard = !FEATURES.atlas
-    ? h('section.card.feature-card.atlas-card.is-soon',
-        h('div.feature-top', h('div.feature-icon.hue-blue', icon('book-open', { size: 22 }))),
-        h('h3', 'The Atlas'),
-        h('p.muted', 'Explore every country: flags, capitals, neighbours, languages and fun facts.'),
-        soonFoot('Study mode'))
-    : h('section.card.feature-card.atlas-card',
-    h('div.feature-top', h('div.feature-icon.hue-blue', icon('book-open', { size: 22 })), h('span.badge', `${Object.keys(state.atlasSeen).length}/${geo.countries.length} visited`)),
-    h('h3', 'The Atlas'),
-    h('p.muted', 'Explore every country: flags, capitals, neighbours, languages and fun facts.'),
-    h('div.feature-foot',
-      h('span.small.muted', 'Study mode'),
-      h('a.btn.btn-ghost.btn-sm', { href: '#/atlas' }, icon('compass', { size: 15 }), 'Explore')));
+  // ---------- community preview (below the quiz modes)
+  const community = h('section.home-community', { 'aria-labelledby': 'home-community-h' },
+    h('div.section-head',
+      h('div', h('h2#home-community-h', 'Community'), h('p.muted.small', 'Fan-favourite lists and quizzes made by players. Name them all before the clock runs out.')),
+      h('a.btn.btn-ghost.btn-sm', { href: '#/create' }, icon('plus', { size: 15 }), 'Make a quiz')),
+    h('div.home-community-grid', featuredCards()),
+    h('a.btn.btn-secondary.home-community-more', { href: '#/community' }, `Explore all ${communityCount()} community quizzes`, icon('arrow-right', { size: 16 })));
 
   // ---------- region chips + quiz grid
   const grid = h('div.quiz-grid');
@@ -165,10 +115,10 @@ export function mountHome(root) {
   root.replaceChildren(h('div.page.home',
     hero,
     installSlot,
-    h('div.feature-row', dailyCard, reviewCard, atlasCard, communityCard),
     h('section.quiz-section',
       h('div.section-head', h('div', h('h2', 'Quiz modes'), h('p.muted.small', 'Pick a region, then a challenge. Your best score for each region is saved.')), chips),
-      grid)));
+      grid),
+    community));
 
   // ---------- spotlight map (ambient learning) — built synchronously (no rAF dependency)
   {

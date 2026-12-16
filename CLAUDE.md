@@ -1,7 +1,7 @@
 # Borderline Curious: gamified geography trainer
 
 A JetPunk-style geography quiz app, rebuilt to be more interactive, more gamified, and designed for **learning**
-(spaced repetition, instant feedback, review maps, an Atlas study mode). Vanilla JS ES modules, **no build step,
+(instant feedback, review maps on the results screen, an Atlas study mode). Vanilla JS ES modules, **no build step,
 no Node**, no frameworks. d3 v7.9.0 + topojson-client v3.1.0 are vendored in `vendor/` and loaded as globals by `index.html`
 (no CDN). Borderline Curious ships as the website on GitHub Pages and as an **installable app (PWA)**: Chrome on Android
 installs it to the home screen, Chrome/Edge on computers install it as a desktop app, and a service worker makes it
@@ -191,35 +191,34 @@ export default {
 ```
 
 - `config` = `{ region, mode ('type'|'click'), count (number|'all'), ids (explicit country ids|null),
-  timed, timeLimit (seconds|null), skill, seed, daily, variant }`. Use `mulberry32(config.seed)` from
-  `js/core/rng.js` for shuffles (`shuffle(arr, rand)`, `sample`, `pick`). `dailyRng(salt)` for daily content.
+  timed, timeLimit (seconds|null), skill, seed, variant }`. Use `mulberry32(config.seed)` from
+  `js/core/rng.js` for shuffles (`shuffle(arr, rand)`, `sample`, `pick`).
 - `session.begin({ total, timeLimit, onTimeUp, showCombo, showScore })` once, at the start.
 - Per answer: `session.correct({ id, skill, anchor })` / `session.wrong({ id, skill, anchor })` (they handle the
-  in-a-row counter, sound, a floating ✓/✗ and the spaced-repetition schedule via `store.recordAnswer` when `skill`+`id`
+  in-a-row counter, sound, a floating ✓/✗ and the per-country answer history via `store.recordAnswer` when `skill`+`id`
   are given). `session.breakCombo()` for skips/hints. `session.setScore(n, total?)`, `session.setStatus(text)`,
   `session.setTitle(title, sub?)`. Respect `session.isPaused`.
 - **There is NO XP, no levels/ranks, no daily XP goal, no stars and no visible "mastery" score** — the user removed
   them and will design a new progression system later. Do not add any of these back. What exists: personal bests
-  (score/total/time + optional metric), achievements, the in-a-row counter, and Smart Review's internal
-  spaced-repetition schedule. **The day streak was removed too (2026-12-13)**: do not bring it back.
+  (score/total/time + optional metric), achievements and the in-a-row counter. **The day streak (2026-12-13), the
+  Daily Challenge, Smart Review and every "Practice" button (2026-12-16) were removed too**: do not bring them back.
 - End: `session.finish({ score, total, gaveUp, missed: [ids], metric: {label, value, lowerIsBetter}?,
   mapStates: {id: 'correct'|'missed'|'found'}?, details: [{ id, correct, given, expected }]? })`. Set
   `session.onGiveUp = () => finish(...gaveUp: true)` so Give up reveals answers properly.
-- Skills for the review schedule: `'map' | 'flag' | 'capital' | 'shape'` (`store.SKILLS`).
+- Skills for the answer history: `'map' | 'flag' | 'capital' | 'shape'` (`store.SKILLS`; recorded, nothing reads it now).
 - `js/quizzes/typeall.js` is the **reference implementation**. Mirror its structure, input handling and cleanup.
 
 ## Store & gamification (`js/core/store.js`)
 
-`getState()` (stats, activity = answers per day, bests, cleared, achievements, dailyChallenge, atlasSeen, settings),
-`recordAnswer(skill, id, ok)`, `recordPlainAnswer(ok)`, `masteryEntry`/`masteryLevel` (internal review
-schedule only, never shown as a score), `dueItems(skill, ids?)`, `weakItems(skill, n, ids?)`, `totalDue()`,
+`getState()` (stats, activity = answers per day, bests, cleared, achievements, atlasSeen, settings; old
+`dailyChallenge` results are kept but unused), `recordAnswer(skill, id, ok)`, `recordPlainAnswer(ok)`,
 `bestFor(quizId, region)` → `{ score, total, pct, timeMs, metric, at }`, `playsFor(quizId)`, `markAtlasSeen(id)`,
-`dailyDone()`, `setting(k)`, `setSetting(k,v)`, `on(evt, fn)` (`change achievement settings`).
+`setting(k)`, `setSetting(k,v)`, `on(evt, fn)` (`change achievement settings`).
 **Achievements** (`js/core/achievements.js`) are only about finishing modes, continent by continent (the user's
 design): one per mode per continent (`<quizId>-<region>`, tier from mode `level` + continent `level`), "Master of
 <continent>" (every mode there), World runs (platinum), and two `godlike` ones: `world-builder` (Grow the Map of the
 whole world) and `godlike` (every mode in every continent). A run finishes a region when the session's
-`result.full` (`fullRun(quizId, config)`: whole region, no ids/list/daily) and score === total without giving up;
+`result.full` (`fullRun(quizId, config)`: whole region, no ids/list) and score === total without giving up;
 `recordQuiz` then sets `state.cleared['<quizId>|<region>']`, which the checks read. `store.backfillClears()` credits
 old perfect bests once at boot (`fullSize()`). Exports: `ACHIEVEMENTS`, `ACH_MODES`, `ACH_GROUPS`, `CONTINENTS`,
 `TIER_COLORS`, `fullRun`, `fullSize`. A new quiz mode that should count goes in `ACH_MODES`.
@@ -236,13 +235,9 @@ Use `history.replaceState(null, '', '#/atlas/FRA')` to update the URL without re
   answer the capital (`geo.capitalMatcher.match(text, new Set([id]))`); the reveal shows
   `capitalNote` and a small WorldMap with `addMarker(capitalPos, {cls:'capital', label})`. `shape`: the country
   silhouette as it looks on a flat (Mercator) map, from `loadShapes()` (tools/build_shapes.py), one flat hue fill
-  → name it. Shape, daily and review quizzes wait for the file; if it can't load, Shapes says so (Try again) and the
-  others skip shape questions.
+  → name it. Shapes waits for the file; if it can't load, it says so (Try again).
   `mapid`: a persistent WorldMap with the target in state `target`, `zoomToCountry(id, {context: 3})` → name it.
-  `mixed` (daily challenge, `config.daily`): 10 questions from `dailyRng('daily')` over the world, cycling
-  flag/capital/mapid/shape. `review`: questions from `store.dueItems` + `store.weakItems` across
-  skills (skill→variant: map→mapid, flag→flag, capital→capital, shape→shape), capped at 15. With `config.ids`, use
-  those ids with each id's weakest skill. If fewer than 5, top up with unseen countries from the region.
+  (The `mixed` Daily Challenge and `review` Smart Review variants were removed, 2026-12-16.)
 - Pool: `config.ids` or `countriesIn(region)`; length `count` ('all' = whole pool); seeded order.
 - Typed answers only: Enter submits; forgive 1 typo for answers ≥ 6 letters (`editDistance` ≤ 1) and say so; a Skip button
   counts as wrong. Match countries against **all** countries so wrong-but-real answers are named in feedback.
@@ -258,7 +253,7 @@ Use `history.replaceState(null, '', '#/atlas/FRA')` to update the URL without re
   `breakCombo()`. Feedback: flash the clicked country, "That's Peru. Bolivia is 610 km south-east", with an arrow
   rotated by `bearing(clicked.center, target.center)`. Ocean click: "That's ocean. X is N km NE of there"
   (`pointToCountry`). After 3 misses, reveal (`missed`, pulse, `zoomToCountry`) with a Next button.
-- Found on try 1/2/3; tries 2 and 3 call `session.correct()` **without** id/skill, so the review schedule keeps
+- Found on try 1/2/3; tries 2 and 3 call `session.correct()` **without** id/skill, so the answer history keeps
   the first-try miss. States `correct` (first try) or `found`. Auto-next after ~700 ms.
 - Finish: score = found within 3 tries, `missed`, `mapStates`, `details`.
 
@@ -289,8 +284,13 @@ Use `history.replaceState(null, '', '#/atlas/FRA')` to update the URL without re
   marker, `store.markAtlasSeen(id)`, `history.replaceState` the URL. Panel: flag-lg, name + official, continent and
   subregion chips, facts (capital + note, population + rank, area + rank, density, landlocked, languages,
   currencies, demonym, UN status), neighbour chips (click to select), CTAs:
-  "Practice this country" → `#/play/review?ids=ID`, "Quiz this region" → `#/play/find?region=…`.
+  "Quiz this region" → `#/play/find?region=…`, "Name its neighbours" → `#/play/neighbors?ids=ID` (when it has any).
 - No selection: a welcoming intro + continent counts + tips. Esc clears selection. Territory click → small card.
+
+**home** (`js/views/home.js`, `css/home.css`): hero (greeting, stats, spotlight map), the install banner, **Quiz
+modes** (region chips + grid + setup sheet), then a **Community** preview below them: at most 4 favourite lists
+(`featuredCards()` from js/views/community.js) and "Explore all … community quizzes" → `#/community`. No Daily
+Challenge, Smart Review or Atlas cards (the user's request, 2026-12-16; the Atlas is in the top bar).
 
 **progress view** (`js/views/progress.js`, `css/views/progress.css`, export `mount(root)`).
 - Header: "N answers and counting", continents mastered, quizzes played, accuracy, achievements x/y.

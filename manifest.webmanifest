@@ -42,9 +42,9 @@
   ],
   "shortcuts": [
     {
-      "name": "Daily Challenge",
-      "short_name": "Daily",
-      "url": "./#/play/daily"
+      "name": "Name the Countries",
+      "short_name": "Countries",
+      "url": "./#/play/countries?region=world"
     },
     {
       "name": "Grow the Map",
@@ -55,6 +55,11 @@
       "name": "Atlas",
       "short_name": "Atlas",
       "url": "./#/atlas"
+    },
+    {
+      "name": "Community",
+      "short_name": "Community",
+      "url": "./#/community"
     }
   ],
   "screenshots": [
@@ -63,7 +68,7 @@
       "sizes": "412x915",
       "type": "image/webp",
       "form_factor": "narrow",
-      "label": "Home: the daily challenge, smart review and the atlas"
+      "label": "Home: quiz modes and community favourites"
     },
     {
       "src": "docs/screenshots/app-grow.webp",
