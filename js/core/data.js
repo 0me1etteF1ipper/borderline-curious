@@ -188,7 +188,8 @@ let atlasPromise = null;
  * summaries and the hand-written fun facts in tools/atlas_facts.json). Resolves to { credits, countries: { id →
  * { about, links: { wikipedia, wikivoyage, osm, wikidata }, languages: { official, other, otherTotal },
  * quick: { calling, tld, drives, anthem, highest: { name, m } },
- * capital: { name, about, wikipedia, population, popYear, elevation, founded, facts }, facts } } }.
+ * capital: { name, about, wikipedia, population, popYear, elevation, founded, facts }, facts,
+ * divisions: { groups: [{ type, plural, names: [...] }], note } } } } (states, provinces…, biggest group first).
  * Every field is optional. A failed load can be retried (the promise is reset).
  */
 export function loadAtlas() {

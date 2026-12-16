@@ -12,11 +12,15 @@ Sources:
                                    anthem, highest point, the capital's population / elevation / founding,
                                    Wikipedia / Wikivoyage / OpenStreetMap links
     Wikipedia REST summaries       a short "About" for every country and capital (CC BY-SA 4.0: credited in the app)
+    ISO 3166-2 (Debian iso-codes)  each country's first-level divisions (states, provinces, regions…) and their types;
+                                   their English names come from Wikidata (one query)
     tools/atlas_facts.json         hand-written fun facts per country and capital (curated, edit freely)
 
 Run tools/build_data.py first: countries come from data/countries.json (ids, capitals).
-Uses Wikidata's entity API (wbgetentities, 50 items a call), not the query service. Read-only, a few hundred
-requests: a generic User-Agent and a pause between calls (Wikimedia's API etiquette).
+Uses Wikidata's entity API (wbgetentities, 50 items a call), plus one query-service request for the divisions'
+names. Read-only, a few hundred requests: a generic User-Agent and a pause between calls (Wikimedia's API etiquette).
+Division types are renamed in TYPE_NAMES; names lose their type word ("Canton of Zug" → "Zug") except the ones in
+DIVISION_KEEP or descriptive ones ("Central Province"); China's and Serbia's claims get a note (DIVISION_SKIP).
 """
 import json
 import os
@@ -37,6 +41,25 @@ TITLE = {
     'IRL': 'Republic of Ireland', 'COG': 'Republic of the Congo', 'COD': 'Democratic Republic of the Congo',
     'GMB': 'The Gambia', 'BHS': 'The Bahamas', 'VAT': 'Vatican City', 'TLS': 'East Timor', 'CIV': 'Ivory Coast',
 }
+ISO_CODES = 'https://salsa.debian.org/iso-codes-team/iso-codes/-/raw/main/data/iso_3166-2.json'
+SPARQL = 'https://query.wikidata.org/sparql'
+# First-level divisions left out because the app shows them as countries of their own.
+DIVISION_SKIP = {
+    'CN-TW': 'China also claims Taiwan, which the Atlas shows as its own country.',
+    'RS-KM': 'Serbia also claims Kosovo, which declared independence in 2008.',
+}
+# Friendlier names for some ISO types (per country where the ISO term is unusual).
+TYPE_NAMES = {
+    '*': {'Land': 'State', 'Autonomous city in north africa': 'Autonomous city', 'Voivodship': 'Voivodeship',
+          'Chain (of islands)': 'Island chain', 'Group of islands (20 inhabited islands)': 'Island group',
+          'Districts under republic administration': 'District under republic administration',
+          'Pakistan administered area': 'Pakistan-administered area', 'Popularate': 'District'},
+    'FRA': {'Metropolitan region': 'Region', 'Metropolitan collectivity with special status': 'Region'},
+    'PRY': {'Capital': 'Capital district'},
+    'RUS': {'Administrative territory': 'Krai', 'Administrative region': 'Oblast', 'Autonomous district': 'Autonomous okrug',
+            'Autonomous city': 'Federal city', 'Autonomous region': 'Autonomous oblast'},
+}
+
 # Anthem names where Wikidata's English label is odd.
 ANTHEM = {'ZAF': 'National Anthem of South Africa'}
 MAX_OTHER_LANGS = 40  # "also spoken" languages kept per country (sorted by speakers when Wikidata knows them)
@@ -182,7 +205,54 @@ def cmd_fetch(raw, root):
         if i % 50 == 0:
             print(f'  {i}/{len(todo)}')
         time.sleep(0.3)
+    fetch_divisions(raw, countries, items, ents)
     print('done')
+
+
+def fetch_divisions(raw, countries, items, ents):
+    """ISO 3166-2 subdivisions, then Wikidata's English names / capitals / articles for the first-level ones."""
+    iso_path = os.path.join(raw, 'iso_3166-2.json')
+    if not os.path.exists(iso_path):
+        print('iso-codes: ISO 3166-2')
+        json.dump(get(ISO_CODES), open(iso_path, 'w'), ensure_ascii=False)
+    out_path = os.path.join(raw, 'divisions.json')
+    if os.path.exists(out_path):
+        return
+    top = top_divisions(json.load(open(iso_path))['3166-2'], countries)
+    codes = sorted(x['code'] for xs in top.values() for x in xs)
+    unk = item_values(ents.get(items.get('UNK'), {}), 'P150', keep_ended=False)  # Kosovo has no ISO 3166-2 code
+    query = """SELECT ?code ?div ?divLabel ?capLabel ?wiki WHERE {
+      { VALUES ?code { %s } ?div wdt:P300 ?code . } UNION { VALUES ?div { %s } }
+      OPTIONAL { ?div wdt:P36 ?cap . }
+      OPTIONAL { ?wiki schema:about ?div; schema:isPartOf <https://en.wikipedia.org/> . }
+      SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } }""" % (
+        ' '.join(f'"{c}"' for c in codes), ' '.join(f'wd:{q}' for q in unk))
+    print(f'wikidata: names of {len(codes) + len(unk)} divisions (one query)')
+    body = urllib.parse.urlencode({'query': query}).encode()
+    for attempt in range(6):
+        try:
+            req = urllib.request.Request(SPARQL, data=body, headers={
+                'User-Agent': UA, 'Accept': 'application/sparql-results+json', 'Content-Type': 'application/x-www-form-urlencoded'})
+            with urllib.request.urlopen(req, timeout=180) as r:
+                rows = [{k: v['value'] for k, v in b.items()} for b in json.loads(r.read())['results']['bindings']]
+            break
+        except Exception as e:  # noqa: BLE001 (the query service allows about one query a minute while it recovers)
+            if attempt == 5:
+                raise
+            print(f'  query service busy ({getattr(e, "code", e)}), waiting a minute')
+            time.sleep(65)
+    json.dump({'rows': rows, 'kosovo': unk}, open(out_path, 'w'), ensure_ascii=False)
+
+
+def top_divisions(iso, countries):
+    """{country id → [ISO first-level subdivisions]} (those without a parent)."""
+    by2 = {c['iso2']: c['id'] for c in countries}
+    top = {}
+    for x in iso:
+        cc = x['code'].split('-')[0]
+        if cc in by2 and 'parent' not in x:
+            top.setdefault(by2[cc], []).append(x)
+    return top
 
 
 def summary_path(raw, title):
@@ -306,6 +376,7 @@ def cmd_build(raw, root):
     ents = json.load(open(os.path.join(raw, 'countries.json')))
     refs = json.load(open(os.path.join(raw, 'refs.json')))
     curated = json.load(open(os.path.join(root, 'tools', 'atlas_facts.json'), encoding='utf-8'))
+    divisions = build_divisions(raw, countries)
 
     out = {}
     for c in countries:
@@ -439,14 +510,18 @@ def cmd_build(raw, root):
         elif cur.get('capital'):
             rec['capital'] = {'name': c.get('capital'), 'facts': cur['capital']}
         rec['facts'] = cur.get('facts', [])
+        div = divisions.get(cid)
+        if div:
+            rec['divisions'] = div
         out[cid] = rec
 
     doc = {
         'version': 1,
         'built': time.strftime('%Y-%m-%d'),
         'credits': {
-            'wikidata': 'Facts and languages: Wikidata (CC0)',
+            'wikidata': 'Facts, languages and division names: Wikidata (CC0)',
             'wikipedia': 'Summaries: Wikipedia (CC BY-SA 4.0)',
+            'iso': 'States and provinces: ISO 3166-2 via Debian iso-codes (LGPL 2.1)',
         },
         'countries': out,
     }
@@ -457,6 +532,105 @@ def cmd_build(raw, root):
     print('  no country summary:', [k for k, v in out.items() if not v.get('about')])
     print('  no capital summary:', [k for k, v in out.items() if not v.get('capital', {}).get('about')])
     print('  no curated facts:', len([k for k, v in out.items() if not v.get('facts')]))
+
+
+def plural(word):
+    m = re.match(r'^(.+?)( (?:with|under|of) .+)$', word)
+    if m:  # "City with county rights" → "Cities with county rights"
+        return plural(m.group(1)) + m.group(2)
+    w = word.lower()
+    if re.search(r'[^aeiou]y$', w):
+        return word[:-1] + 'ies'
+    if re.search(r'(s|x|z|ch|sh)$', w):
+        return word + 'es'
+    return word + 's'
+
+
+def build_divisions(raw, countries):
+    """{country id → { groups: [{ type, plural, names: [...] }], note }}: a small list under the country's About."""
+    iso_path, div_path = os.path.join(raw, 'iso_3166-2.json'), os.path.join(raw, 'divisions.json')
+    if not (os.path.exists(iso_path) and os.path.exists(div_path)):
+        print('  (no divisions: run --fetch first)')
+        return {}
+    top = top_divisions(json.load(open(iso_path))['3166-2'], countries)
+    raw_div = json.load(open(div_path))
+    by_code, by_item = {}, {}
+    for r in raw_div['rows']:
+        name = r.get('divLabel')
+        if not name or re.match(r'^Q\d+$', name):
+            continue
+        rec = {'name': name, 'capital': r.get('capLabel') if r.get('capLabel') and not re.match(r'^Q\d+$', r['capLabel']) else None,
+               'wiki': title_of_url(r.get('wiki'))}
+        if r.get('code'):
+            prev = by_code.get(r['code'])
+            # several items can carry one code (a region and its older self): keep the one with an article
+            if not prev or (not prev['wiki'] and rec['wiki']):
+                by_code[r['code']] = rec
+        by_item.setdefault(r['div'].rsplit('/', 1)[-1], rec)
+
+    out = {}
+    for c in countries:
+        cid = c['id']
+        entries, note = [], None
+        if cid == 'UNK':
+            for q in raw_div.get('kosovo', []):
+                if q in by_item:
+                    entries.append(('Municipality', by_item[q]))
+        for x in top.get(cid, []):
+            if x['code'] in DIVISION_SKIP:
+                note = DIVISION_SKIP[x['code']]
+                continue
+            t = x.get('type', 'Division')
+            t = TYPE_NAMES.get(cid, {}).get(t) or TYPE_NAMES['*'].get(t) or t
+            if cid == 'FRA' and re.search(r'overseas|dependency', t, re.I):
+                t = 'Overseas collectivity'
+            w = by_code.get(x['code'])
+            entries.append((t, w or {'name': x['name'], 'capital': None, 'wiki': None}))
+        if not entries:
+            continue
+        groups = {}
+        for t, e in entries:
+            groups.setdefault(t, []).append(e)
+        # biggest group first; overseas / outlying parts after the main ones
+        ordered = sorted(groups.items(), key=lambda kv: (bool(re.search(r'overseas|outlying', kv[0], re.I)), -len(kv[1]), kv[0]))
+        rec = {'groups': [{
+            'type': t, 'plural': plural(t),
+            'names': short_names([e['name'] for e in items], t),
+        } for t, items in ordered]}
+        if note:
+            rec['note'] = note
+        out[cid] = rec
+    return out
+
+
+def short_names(names, kind):
+    """Shortened names, sorted; a name keeps its type word if shortening would make two alike."""
+    short = [short_division(n, kind) for n in names]
+    twice = {x for x in short if short.count(x) > 1}
+    return sorted((n if s in twice else s for n, s in zip(names, short)), key=lambda x: x.casefold())
+
+
+# names where the type word is part of the real name ("District of Columbia" is not "Columbia")
+DIVISION_KEEP = {'District of Columbia', 'State of Mexico', 'Capital Region of Denmark', 'Jewish Autonomous Oblast'}
+DESCRIPTIVE = re.compile(r'(?:^|[\s-])(?:North|South|East|West|Northern|Southern|Eastern|Western|Central|Capital|Federal|'
+                         r'Upper|Lower|Middle|Valencian|Far)$', re.I)
+
+
+def short_division(name, kind):
+    """'Adana Province' → 'Adana' and 'Canton of Zug' → 'Zug' under a "Provinces:" / "Cantons:" label,
+    but 'Central Province', 'Northern Territory' and 'District of Columbia' stay whole."""
+    if name in DIVISION_KEEP:
+        return name
+    alt = '|'.join(re.escape(x) for x in {kind, kind.split()[-1]})
+    m = (re.match(r'^(?:(?:City|Urban|Autonomous|Constitutional) )?(?:%s) of (?:the )?(.+)$' % alt, name, re.I)
+         or re.match(r'^(.+?) (?:(?:City|Urban) )?(?:%s)$' % alt, name, re.I))
+    if not m or DESCRIPTIVE.search(m.group(1)):
+        return name
+    return m.group(1)
+
+
+def title_of_url(url):
+    return urllib.parse.unquote(url.rsplit('/wiki/', 1)[-1]).replace('_', ' ') if url else None
 
 
 def cmd_check(raw, root):
