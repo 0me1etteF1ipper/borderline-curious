@@ -97,6 +97,16 @@ function factRow(ic, label, ...content) {
     h('div.atlas-fact-body', h('span.atlas-label', label), h('div.atlas-value', content)));
 }
 
+/** One group of divisions as a small line: "28 states: Andhra Pradesh, …" (long ones fold after 20 names). */
+function divisionLine(g) {
+  const n = g.names.length;
+  const label = h('b', `${n} ${(n === 1 ? g.type : g.plural).toLowerCase()}: `);
+  if (n <= 30) return h('p.atlas-divs-line', label, g.names.join(', '));
+  return h('details.atlas-divs-line',
+    h('summary', label, `${g.names.slice(0, 20).join(', ')} `, h('span.atlas-divs-more', `and ${n - 20} more`)),
+    h('span', g.names.slice(20).join(', ')));
+}
+
 /** Quick facts from Wikidata as rows for "Good to know". */
 function quickRows(q) {
   if (!q) return [];
@@ -606,9 +616,14 @@ export function mount(root, params = {}, query = {}) {
         cap?.facts?.length ? h('ul.atlas-dyk.is-capital', cap.facts.map((f) => h('li', f))) : null,
         cap?.wikipedia ? extLink(wikiUrl(cap.wikipedia), `More about ${c.capital}`, icon('arrow-right', { size: 14 })) : null));
 
-    const about = more?.about ? h('section.atlas-section.atlas-about',
-      h('p.atlas-about-text', more.about),
-      more.links?.wikipedia ? extLink(wikiUrl(more.links.wikipedia), 'Read more on Wikipedia', icon('arrow-right', { size: 14 })) : null) : null;
+    // States, provinces, regions…: a small list under the overview ("28 states: …").
+    const dv = more?.divisions;
+    const divisions = dv?.groups?.length ? h('div.atlas-divs', { 'aria-label': 'Administrative divisions' },
+      dv.groups.map(divisionLine), dv.note ? h('p.atlas-divs-note', dv.note) : null) : null;
+    const about = more?.about || divisions ? h('section.atlas-section.atlas-about',
+      more?.about ? h('p.atlas-about-text', more.about) : null,
+      divisions,
+      more?.links?.wikipedia ? extLink(wikiUrl(more.links.wikipedia), 'Read more on Wikipedia', icon('arrow-right', { size: 14 })) : null) : null;
 
     const dyk = more?.facts?.length ? h('section.atlas-section',
       h('h3.card-kicker', icon('lightbulb', { size: 14 }), 'Did you know?'),
@@ -667,7 +682,7 @@ export function mount(root, params = {}, query = {}) {
         links.wikipedia ? extLink(wikiUrl(links.wikipedia), icon('book-open', { size: 15 }), 'Wikipedia') : null,
         links.wikivoyage ? extLink(wikiUrl(links.wikivoyage, 'wikivoyage'), icon('compass', { size: 15 }), 'Travel guide') : null,
         links.osm ? extLink(`https://www.openstreetmap.org/relation/${encodeURIComponent(links.osm)}`, icon('map', { size: 15 }), 'OpenStreetMap') : null),
-      h('p.atlas-credit', 'Summaries from Wikipedia (CC BY-SA 4.0). Languages and quick facts from Wikidata.')) : null;
+      h('p.atlas-credit', 'Summaries from Wikipedia (CC BY-SA 4.0). Languages, quick facts and division names from Wikidata; states and provinces from ISO 3166-2.')) : null;
 
     return h('div.atlas-pane.atlas-country', head,
       h('div.atlas-scroll', ...[about, capital, dyk, numbers, languages, people, neighbours, learn].filter(Boolean)), cta);

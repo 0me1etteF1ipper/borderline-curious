@@ -1127,3 +1127,40 @@
   font-size: 12px;
   color: var(--muted);
 }
+
+/* states, provinces, regions…: a small list under the overview */
+.atlas-divs {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+}
+.atlas-divs-line {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.atlas-divs-line b {
+  font-weight: 500;
+  color: var(--text-2);
+}
+details.atlas-divs-line summary {
+  cursor: pointer;
+  list-style: none;
+}
+details.atlas-divs-line summary::-webkit-details-marker {
+  display: none;
+}
+.atlas-divs-more {
+  color: var(--accent);
+  font-weight: 500;
+}
+details.atlas-divs-line[open] .atlas-divs-more {
+  display: none;
+}
+.atlas-divs-note {
+  margin: 2px 0 0;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--muted);
+}

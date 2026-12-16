@@ -77,7 +77,7 @@ install icon at the right end of the address bar.
     <td width="50%" valign="top">
       <img src="docs/screenshots/atlas.webp" alt="The Atlas: a country selected with its neighbours, capital and key numbers"><br>
       <b>Atlas</b><br>
-      Study mode for all 197 countries: an overview, the capital and its story, every language spoken, fun facts, rankings, and links to read more.
+      Study mode for all 197 countries: an overview with its states or provinces, the capital and its story, every language spoken, fun facts, rankings, and links to read more.
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/community.webp" alt="Community: fan-favourite lists such as landlocked countries and island nations"><br>
@@ -129,4 +129,5 @@ No install and no build step: plain JavaScript modules, with d3 and topojson bun
 
 Map shapes: Natural Earth 1:50m (public domain) via world-atlas (ISC). Country facts: mledoze/countries (ODbL).
 Population: World Bank (CC BY 4.0). Capital coordinates: Natural Earth populated places. Flags: flag-icons (MIT).
-Map libraries: d3 and topojson-client (ISC).
+Map libraries: d3 and topojson-client (ISC). Atlas reading: Wikidata (CC0), Wikipedia summaries (CC BY-SA 4.0),
+ISO 3166-2 divisions via Debian iso-codes (LGPL 2.1).

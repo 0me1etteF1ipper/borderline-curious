@@ -39,8 +39,8 @@ python3 tools/shot.py --nav "http://localhost:8000/#/play/flags?region=europe" -
   `isInstalled()` for the Install button on home and in Settings). New screens/modes are picked up automatically
   via `VIEWS` in js/main.js and the registry. Check installability with
   `tools/shot.py --nav http://localhost:8000/ --wait 2000 --cdp Page.getInstallabilityErrors`.
-- Atlas reading: `python3 -I tools/build_atlas.py --fetch <raw_dir>` (Wikidata entity API + Wikipedia summaries;
-  re-run on the same dir to resume) then `--build <raw_dir> .` writes `data/atlas.json`; `--check` lists capitals
+- Atlas reading: `python3 -I tools/build_atlas.py --fetch <raw_dir>` (Wikidata entity API + Wikipedia summaries,
+  plus ISO 3166-2 and one Wikidata query for the states/provinces; re-run on the same dir to resume) then `--build <raw_dir> .` writes `data/atlas.json`; `--check` lists capitals
   where Wikidata disagrees with countries.json. Fun facts are hand-written in `tools/atlas_facts.json` (keep them
   well-established; fix them there, not in data/). Base-data corrections (official languages, currencies, official
   names, capitals such as Equatorial Guinea's move to Ciudad de la Paz in 2026) live in the tables at the top of
@@ -295,7 +295,8 @@ instead of the stat tiles, was not wanted.)
   (`focusRegion`), Random button. Tooltips with country names; territories show "Greenland · Denmark".
 - Select (click / search / `#/atlas/:id`): state `selected`, neighbours `neighbor`, `zoomToCountry`, capital
   marker, `store.markAtlasSeen(id)`, `history.replaceState` the URL. Panel: flag-lg, name + official, continent and
-  subregion chips, About (Wikipedia summary + link), the capital (note, population, elevation, founded, summary,
+  subregion chips, About (Wikipedia summary, then a small list of the states/provinces/regions by type, long ones
+  folded after 20 names, + link; names are shortened in the build: "Adana Province" → "Adana"), the capital (note, population, elevation, founded, summary,
   fun facts, link), "Did you know?", population/area/density with ranks, Languages (official + also spoken, "Show
   more"), Good to know (currencies, demonym, coast, UN status, calling code, web domain, driving side, highest point,
   anthem), neighbour chips (click to select), Learn more (Wikipedia, Wikivoyage, OpenStreetMap,
