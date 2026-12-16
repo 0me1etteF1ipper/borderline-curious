@@ -73,8 +73,8 @@ js/map/worldmap.js       WorldMap component                                     
 js/quiz/                 registry (quiz catalogue), session (HUD/scoring), results, answer-input
                          (shared typing rules) [core]; lists-catalog (community lists) [feature owner]
 js/quizzes/<engine>.js   typeall (reference), prompt, findmap, mystery, borders, neighbors, chain, lists [feature owner]
-js/views/                home, play, shell, settings [core]; atlas, progress, community, create, userquiz,
-                         social, account [feature owner]
+js/views/                home, play, shell, settings, palette (Ctrl+K search) [core]; atlas, progress, community,
+                         create, userquiz, social, account [feature owner]
 js/community/            backend.js (LocalBackend + picks the backend), online.js (OnlineBackend, Supabase) [feature owner]
 supabase/schema.sql      the whole database: tables, views, RPCs, Row Level Security (paste into Supabase)
 docs/COMMUNITY.md        accounts + online community: how to connect a Supabase project, how it fits together
@@ -227,6 +227,11 @@ Sound: `sfx.correct() wrong() combo(n) reveal() finish() levelup() achievement()
 Router: `navigate('#/…')`, routes `#/`, `#/play/:id?region&mode&n&timed&ids&skill`, `#/atlas[/:id]`, `#/progress`,
 `#/account[?reset=1]`, `#/join/:code` (group invite), `#/social/:tab[/:id]`.
 Use `history.replaceState(null, '', '#/atlas/FRA')` to update the URL without re-mounting.
+**Command palette** (`js/views/palette.js`, styles at the end of css/components.css): Ctrl+K / ⌘K or the top-bar
+Search button; searches quiz modes, countries (→ Atlas), community lists, pages and themes. Add new pages to `PAGES`.
+UI refresh of 2026-12-16 (palette, calm cards, typography, Jump back in) is four separate commits so the user can
+revert any one: keep future UI experiments as separate commits too. (A fifth, a "first step" button for new players
+instead of the stat tiles, was not wanted.)
 
 ## Feature specs
 
@@ -287,8 +292,9 @@ Use `history.replaceState(null, '', '#/atlas/FRA')` to update the URL without re
   "Quiz this region" → `#/play/find?region=…`, "Name its neighbours" → `#/play/neighbors?ids=ID` (when it has any).
 - No selection: a welcoming intro + continent counts + tips. Esc clears selection. Territory click → small card.
 
-**home** (`js/views/home.js`, `css/home.css`): hero (greeting, stats, spotlight map), the install banner, **Quiz
-modes** (region chips + grid + setup sheet), then a **Community** preview below them: at most 4 favourite lists
+**home** (`js/views/home.js`, `css/home.css`): hero (greeting, stats, spotlight map), the install banner, **Jump back in** (up to 4 recent quizzes from
+`state.recent`, one click to replay), **Quiz modes** (region chips + calm cards: no tag chips, best only when there
+is one), then a **Community** preview below them: at most 4 favourite lists
 (`featuredCards()` from js/views/community.js) and "Explore all … community quizzes" → `#/community`. No Daily
 Challenge, Smart Review or Atlas cards (the user's request, 2026-12-16; the Atlas is in the top bar).
 
