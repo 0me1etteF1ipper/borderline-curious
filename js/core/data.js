@@ -179,6 +179,33 @@ export function loadShapes() {
   return shapesPromise;
 }
 
+/* ------------------------------------------------------------------ Atlas reading (data/atlas.json) */
+
+let atlasPromise = null;
+
+/**
+ * Extra reading for the Atlas, loaded on demand from data/atlas.json (tools/build_atlas.py: Wikidata, Wikipedia
+ * summaries and the hand-written fun facts in tools/atlas_facts.json). Resolves to { credits, countries: { id →
+ * { about, links: { wikipedia, wikivoyage, osm, wikidata }, languages: { official, other, otherTotal },
+ * quick: { calling, tld, drives, anthem, highest: { name, m } },
+ * capital: { name, about, wikipedia, population, popYear, elevation, founded, facts }, facts } } }.
+ * Every field is optional. A failed load can be retried (the promise is reset).
+ */
+export function loadAtlas() {
+  if (!atlasPromise) {
+    atlasPromise = fetch('data/atlas.json')
+      .then((r) => {
+        if (!r.ok) throw new Error('atlas.json ' + r.status);
+        return r.json();
+      })
+      .catch((err) => {
+        atlasPromise = null;
+        throw err;
+      });
+  }
+  return atlasPromise;
+}
+
 /**
  * GeoJSON geometry of a pair from loadPairs(): the border or coastline as a MultiLineString, or a Point.
  * `skipArcs` (Set of arc indices) leaves those pieces out (hidden outlying islands); null when nothing is left.
