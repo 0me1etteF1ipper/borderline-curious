@@ -8,7 +8,7 @@
  *  - found on try 1/2/3 → 10/5/3 points. Only a first-try find records mastery (tries 2–3 keep the first miss).
  *  - after three misses (or Skip) the country is revealed: state 'missed', pulse, label, zoom close enough to see
  *    even microstates, plus a learning fact. The player moves on with Next / Enter.
- * Pool: config.ids (practice sets, e.g. "Practice missed") or the region; `count` questions in seeded order.
+ * Pool: config.ids (a user-made quiz) or the region; `count` questions in seeded order.
  */
 import { h } from '../core/dom.js';
 import { icon } from '../core/icons.js';
@@ -92,7 +92,7 @@ export default {
       stage.append(h('div.empty-state',
         h(`div.hud-icon.hue-${quiz.hue}`, icon(quiz.icon, { size: 22 })),
         h('h2', 'No countries to find'),
-        h('p.muted', 'This practice set is empty. Pick a region and start a fresh round.'),
+        h('p.muted', 'This quiz has no countries in it. Pick a region and start a fresh round.'),
         h('a.btn.btn-primary', { href: '#/' }, icon('home', { size: 16 }), 'Back to quizzes')));
       return { destroy() {} };
     }

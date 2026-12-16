@@ -93,7 +93,7 @@ export default {
       stage.append(h('div.empty-state',
         h(`div.hud-icon.hue-${quiz.hue}`, icon(quiz.icon, { size: 22 })),
         h('h2', 'No mystery to solve here'),
-        h('p.muted', 'This practice set is empty. Pick a region and start a fresh round.'),
+        h('p.muted', 'This quiz has no countries in it. Pick a region and start a fresh round.'),
         h('a.btn.btn-primary', { href: '#/' }, icon('home', { size: 16 }), 'Back to quizzes')));
       return { destroy() {} };
     }
@@ -156,7 +156,7 @@ export default {
       style: `background: linear-gradient(90deg, ${d3.range(0, 1.0001, 0.125).map((t) => heat(HEAT_MAX * (1 - t) ** 2)).join(', ')})`,
     });
     const where = explicit
-      ? pool.length === 1 ? 'the one country in this practice set' : `one of the ${pool.length} countries in this practice set`
+      ? pool.length === 1 ? 'the one country in this quiz' : `one of the ${pool.length} countries in this quiz`
       : config.region === 'world' ? 'somewhere in the world' : `somewhere in ${region.label}`;
 
     const side = h('aside.mystery-side', { 'aria-label': 'Clues and guesses' },

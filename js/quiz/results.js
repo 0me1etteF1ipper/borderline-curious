@@ -1,6 +1,6 @@
 /**
  * Results screen shared by every quiz.
- *   showResults(root, payload, { onRetry, onPractice(ids), onHome })
+ *   showResults(root, payload, { onRetry, onHome })
  * payload = what QuizSession.finish() passes to onFinish:
  *   { result, summary, missed: [ids], mapStates: {id: state}|null,
  *     details: [{ id, correct, given, expected, prompt }]|null, title }
@@ -15,7 +15,7 @@ import { WorldMap } from '../map/worldmap.js';
 import { MODE_LABELS, FEATURES } from './registry.js';
 import { navigate } from '../core/router.js';
 
-export function showResults(root, payload, { quiz, onRetry, onPractice, onHome }) {
+export function showResults(root, payload, { quiz, onRetry, onHome }) {
   const { result, summary, missed = [], mapStates, details, title } = payload;
   const p = pct(result.score, result.total);
   const region = regionOf(result.region);
@@ -50,7 +50,6 @@ export function showResults(root, payload, { quiz, onRetry, onPractice, onHome }
         pbLine)),
     h('div.results-actions',
       h('button.btn.btn-primary.btn-lg', { type: 'button', onclick: onRetry, autofocus: true }, icon('refresh'), 'Play again'),
-      missed.length && onPractice ? h('button.btn.btn-secondary.btn-lg', { type: 'button', onclick: () => onPractice(missed) }, icon('graduation-cap'), `Practice missed (${missed.length})`) : null,
       h('button.btn.btn-ghost.btn-lg', { type: 'button', onclick: onHome }, icon('home'), 'Home'),
       // User-made quizzes link back to their page; built-in quizzes to their discussion thread.
       customId

@@ -14,7 +14,7 @@ import { newSeed } from '../core/rng.js';
 
 /**
  * config = { region, mode, count (number|'all'), ids (explicit country ids|null), timed, timeLimit (s|null),
- *            skill, seed, daily, variant }
+ *            skill, seed, variant }
  */
 export function buildConfig(quiz, query = {}) {
   const region = quiz.regions ? query.region || store.setting('region') || 'world' : 'world';
@@ -30,27 +30,10 @@ export function buildConfig(quiz, query = {}) {
     region, mode, count, ids, timed, timeLimit,
     skill: query.skill || quiz.skill || null,
     seed: Number(query.seed) || newSeed(),
-    daily: quiz.id === 'daily',
     variant: quiz.variant || null,
     list: query.list || (query.cq ? `custom:${query.cq}` : null), // bests key: community list or user-made quiz
     title: query.title || null, // shown in the HUD/results (user-made quizzes)
   };
-}
-
-/** Which quiz "Practice missed" launches (must be playable for the button to show). */
-function practiceTarget(quiz) {
-  if (quiz.engine === 'prompt' && !['mixed', 'review'].includes(quiz.variant)) return quiz.id;
-  if (quiz.variant === 'mixed' || quiz.variant === 'review') return 'review';
-  return 'find';
-}
-
-/** Where "Practice missed" should go for a given quiz. */
-function practiceHash(quiz, config, ids) {
-  const list = ids.slice(0, 60).join(',');
-  const region = `&region=${config.region}`;
-  if (quiz.engine === 'prompt' && !['mixed', 'review'].includes(quiz.variant)) return `#/play/${quiz.id}?ids=${list}&mode=${config.mode}${region}&n=all`;
-  if (quiz.variant === 'mixed' || quiz.variant === 'review') return `#/play/review?ids=${list}&n=all`;
-  return `#/play/find?ids=${list}${region}&n=all`;
 }
 
 export async function mountPlay(root, { id }, query) {
@@ -106,7 +89,6 @@ export async function mountPlay(root, { id }, query) {
         resultsCtl = showResults(root, payload, {
           quiz,
           onRetry: run,
-          onPractice: isPlayable(practiceTarget(quiz)) ? (ids) => navigate(practiceHash(quiz, config, ids)) : null,
           onHome: () => navigate('#/'),
         });
       },

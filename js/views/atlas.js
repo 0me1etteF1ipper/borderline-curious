@@ -593,8 +593,8 @@ export function mount(root, params = {}, query = {}) {
         : h('p.atlas-note', c.landlocked ? 'No land neighbours listed.' : `${c.name} has no land borders. It is surrounded by sea.`));
 
     const cta = h('div.atlas-cta',
-      h('a.btn.btn-primary', { href: `#/play/review?ids=${c.id}` }, icon('target', { size: 16 }), 'Practice this country'),
-      h('a.btn.btn-secondary', { href: `#/play/find?region=${c.region}`, title: `Find-on-the-map quiz for ${reg.label}` }, icon('map', { size: 16 }), 'Quiz this region'));
+      h('a.btn.btn-primary', { href: `#/play/find?region=${c.region}`, title: `Find-on-the-map quiz for ${reg.label}` }, icon('map', { size: 16 }), 'Quiz this region'),
+      nbrs.length ? h('a.btn.btn-secondary', { href: `#/play/neighbors?ids=${c.id}` }, icon('users', { size: 16 }), 'Name its neighbours') : null);
 
     return h('div.atlas-pane.atlas-country', head, h('div.atlas-scroll', capital, numbers, people, neighbours), cta);
   }

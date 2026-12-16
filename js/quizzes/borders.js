@@ -92,7 +92,7 @@ export default {
     const pool = base.filter((c) => c.borders.some((b) => baseIds.has(b)));
     const poolIds = new Set(pool.map((c) => c.id));
     const regionLabel = regionOf(config.region).label;
-    const where = config.ids ? 'in this practice set' : config.region === 'world' ? '' : `in ${regionLabel}`;
+    const where = config.ids ? 'in this quiz' : config.region === 'world' ? '' : `in ${regionLabel}`;
 
     /* ---------- nothing to chain (e.g. Oceania: islands, and Papua New Guinea only borders Asia) */
     if (!pool.length) {
@@ -352,7 +352,7 @@ export default {
       const c = geo.byId.get(id);
       const msg = baseIds.has(id)
         ? `${c.name} has no land borders${where ? ' ' + where : ''}, so it is greyed out.`
-        : config.ids ? `${c.name} is not in this practice set.` : `${c.name} is outside ${regionLabel}.`;
+        : config.ids ? `${c.name} is not in this quiz.` : `${c.name} is outside ${regionLabel}.`;
       say(h('span', icon('info', { size: 16 }), ' ', msg), 'is-warn');
       input.value = '';
       map.pulse(id, { cls: 'pulse-bad' });

@@ -3,16 +3,17 @@
  *
  * There is deliberately NO XP, level, daily-goal or star system right now (removed at the user's request; a better
  * progression system will come later), and no day streak (removed 2026-12-13). What's tracked: answers, personal
- * bests, finished continents (`cleared`, behind the achievements), achievements, daily-challenge results, atlas
- * visits, per-day activity, and the spaced-repetition data behind Smart Review.
+ * bests, finished continents (`cleared`, behind the achievements), achievements, atlas visits, per-day activity,
+ * and each country's answer history per skill. (Daily Challenge results from before 2026-12-16 are kept in
+ * `dailyChallenge` but no longer shown: the Daily Challenge and Smart Review were removed.)
  *
  * Events (store.on(name, fn) → unsubscribe fn):
  *   'change'      (state)       any save
  *   'achievement' (definition)
  *   'settings'    (settings)
  *
- * Spaced repetition (per skill: 'map' | 'flag' | 'capital' | 'shape'), Leitner boxes 0..5 — used by Smart Review
- * to decide what is due, not shown as a score:
+ * Answer history per skill ('map' | 'flag' | 'capital' | 'shape') as Leitner boxes 0..5 (it used to drive Smart
+ * Review; nothing reads it right now, and it is never shown as a score):
  *   correct & due (or box < 2) → box+1 ; correct but not due → only counters change
  *   wrong → box = min(box, 1), due now.   Intervals (days) by box: 0,1,3,7,16,35
  */
@@ -247,43 +248,6 @@ export function recordPlainAnswer(correct) {
   save();
 }
 
-export function masteryEntry(skill, id) {
-  return state.mastery[skill]?.[id] || null;
-}
-
-/** Review status of one country for one skill: 'new' | 'learning' | 'familiar' | 'mastered'. */
-export function masteryLevel(skill, id) {
-  const e = masteryEntry(skill, id);
-  if (!e || !e.s) return 'new';
-  if (e.b >= 5) return 'mastered';
-  if (e.b >= 3) return 'familiar';
-  return 'learning';
-}
-
-/** Items seen before and due for review now, most overdue first. Optional id filter (array/Set). */
-export function dueItems(skill, ids = null) {
-  const now = Date.now();
-  const allow = ids ? new Set(ids) : null;
-  return Object.entries(state.mastery[skill] || {})
-    .filter(([id, e]) => e.s && e.d <= now && (!allow || allow.has(id)))
-    .sort((a, b) => a[1].d - b[1].d)
-    .map(([id]) => id);
-}
-
-/** Items with the worst accuracy (seen at least once). */
-export function weakItems(skill, n = 10, ids = null) {
-  const allow = ids ? new Set(ids) : null;
-  return Object.entries(state.mastery[skill] || {})
-    .filter(([id, e]) => e.s && e.w > 0 && (!allow || allow.has(id)))
-    .sort((a, b) => a[1].c / a[1].s - b[1].c / b[1].s || b[1].w - a[1].w)
-    .slice(0, n)
-    .map(([id]) => id);
-}
-
-export function totalDue(ids = null) {
-  return SKILLS.reduce((n, s) => n + dueItems(s, ids).length, 0);
-}
-
 /* ------------------------------------------------------------------ quizzes + personal bests */
 
 export const quizKey = ({ quizId, region, mode }) => `${quizId}|${region || 'world'}|${mode || ''}`;
@@ -328,13 +292,10 @@ export function recordQuiz(r) {
   }
   const clearKey = `${r.quizId}|${r.region}`;
   if (r.full && !r.gaveUp && r.total > 0 && r.score === r.total && !state.cleared[clearKey]) state.cleared[clearKey] = Date.now();
-  if (r.daily && !r.gaveUp && !state.dailyChallenge[todayKey()]) state.dailyChallenge[todayKey()] = { score: r.score, total: r.total };
   save();
   const unlocked = checkAchievements(r);
   return { newBest: better && !!prev, firstTime: !prev, prev, unlocked };
 }
-
-export const dailyDone = () => state.dailyChallenge[todayKey()] || null;
 
 /* ------------------------------------------------------------------ atlas + achievements */
 

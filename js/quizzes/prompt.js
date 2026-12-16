@@ -7,9 +7,7 @@
  *   shape    the country's silhouette → name it                 (skill 'shape'); outlines from data/shapes.json
  *            (flat Mercator map); Vatican City, Monaco, San Marino and Nauru have none and are skipped
  *   mapid    a country glows on a persistent WorldMap → name it  (skill 'map')
- *   mixed    Daily Challenge: 10 world questions from dailyRng('daily'), cycling flag/capital/mapid/shape
- *   review   Smart Review: due + weak items across skills (max 15); with config.ids each id's weakest skill;
- *            topped up with unseen countries of the region when there are fewer than 5
+ * (The Daily Challenge and Smart Review variants were removed at the user's request, 2026-12-16.)
  *
  * Typing: Enter submits. A different real country is wrong and gets named; one small typo of the right answer is
  * forgiven (and the reveal says how it's spelled); well-known non-countries get a one-line note; unrecognised text
@@ -23,21 +21,15 @@ import { geo, countriesIn, flagUrl, mapOptionsForRegion, loadShapes, fmtArea, fm
 import { WorldMap } from '../map/worldmap.js';
 import { editDistance, norm } from '../core/match.js';
 import { explainNonCountry } from '../quiz/answer-input.js';
-import { mulberry32, dailyRng, shuffle } from '../core/rng.js';
-import * as store from '../core/store.js';
+import { mulberry32, shuffle } from '../core/rng.js';
 
 const AUTO_NEXT_MS = 1100;
 const TICK_MS = 50;
 const MAP_MOVE_MS = 650;
 const TINY_PULSE_MS = 2600;
 const MAX_DOTS = 30;
-const REVIEW_CAP = 15;
-const DAILY_COUNT = 10;
 
 const VARIANT_SKILL = { flag: 'flag', capital: 'capital', shape: 'shape', mapid: 'map' };
-const SKILL_VARIANT = { flag: 'flag', capital: 'capital', shape: 'shape', map: 'mapid' };
-const MIXED_CYCLE = ['flag', 'capital', 'mapid', 'shape'];
-const TOPUP_SKILLS = ['flag', 'map', 'capital', 'shape'];
 const KICKER = {
   flag: ['flag', 'Flag'],
   capital: ['landmark', 'Capital city'],
@@ -48,7 +40,7 @@ const KICKER = {
 // Silhouettes come from data/shapes.json (tools/build_shapes.py: Natural Earth 1:10m outlines on the familiar flat
 // Mercator map), fetched the first time a quiz needs them. Vatican City, Monaco, San Marino and Nauru are too small
 // to have an outline worth drawing, so they never get a shape question.
-const NEEDS_SHAPES = new Set(['shape', 'mixed', 'review']);
+const NEEDS_SHAPES = new Set(['shape']);
 let SHAPES = null; // Map id → { w, h, d, dots?, sparse? } once loaded
 const hasShape = (c) => !!(SHAPES && SHAPES.has(c.id));
 
@@ -60,92 +52,6 @@ function standardQuestions(config, variant, rand) {
   if (variant === 'shape') pool = pool.filter(hasShape);
   const n = config.count === 'all' ? pool.length : Math.min(pool.length, Number(config.count) || 10);
   return shuffle(pool, rand).slice(0, n).map((c) => ({ c, variant, skill: VARIANT_SKILL[variant] }));
-}
-
-function dailyQuestions(rand) {
-  const order = shuffle(geo.countries, rand);
-  const used = new Set();
-  const out = [];
-  for (let i = 0; i < DAILY_COUNT; i++) {
-    let variant = MIXED_CYCLE[i % MIXED_CYCLE.length];
-    if (variant === 'shape' && !SHAPES) variant = 'mapid'; // outlines could not load (offline): ask it on the map
-    const c = order.find((x) => !used.has(x.id) && (variant !== 'shape' || hasShape(x)));
-    if (!c) break;
-    used.add(c.id);
-    out.push({ c, variant, skill: VARIANT_SKILL[variant] });
-  }
-  return out;
-}
-
-/** Skill to practise for one country: the one with the most trouble, then an unseen one, then the least boxed. */
-function weakestSkill(id) {
-  const c = geo.byId.get(id);
-  let best = null;
-  let bestRank = Infinity;
-  for (const skill of store.SKILLS) {
-    if (skill === 'shape' && !hasShape(c)) continue;
-    const e = store.masteryEntry(skill, id);
-    const rank = !e || !e.s ? 5 : e.w > 0 ? e.b + e.c / e.s : 10 + e.b;
-    if (rank < bestRank) {
-      bestRank = rank;
-      best = skill;
-    }
-  }
-  return best || 'map';
-}
-
-function reviewQuestions(config, rand) {
-  const regionIds = countriesIn(config.region).map((c) => c.id);
-  const cap = config.count === 'all' || !config.count ? REVIEW_CAP : Math.min(REVIEW_CAP, Number(config.count) || REVIEW_CAP);
-  const items = [];
-  const keys = new Set();
-  const add = (id, skill) => {
-    const c = geo.byId.get(id);
-    if (!c) return;
-    if (skill === 'shape' && !hasShape(c)) skill = 'map';
-    const key = `${id}|${skill}`;
-    if (keys.has(key)) return;
-    keys.add(key);
-    items.push({ c, skill, variant: SKILL_VARIANT[skill] });
-  };
-
-  if (config.ids) {
-    for (const id of new Set(config.ids)) add(id, weakestSkill(id));
-  } else {
-    const due = [];
-    for (const skill of store.SKILLS) for (const id of store.dueItems(skill, regionIds)) due.push({ id, skill, d: store.masteryEntry(skill, id).d });
-    due.sort((a, b) => a.d - b.d).forEach((x) => add(x.id, x.skill));
-    const weak = [];
-    for (const skill of store.SKILLS) {
-      for (const id of store.weakItems(skill, REVIEW_CAP, regionIds)) {
-        const e = store.masteryEntry(skill, id);
-        weak.push({ id, skill, acc: e.c / e.s });
-      }
-    }
-    weak.sort((a, b) => a.acc - b.acc).forEach((x) => add(x.id, x.skill));
-  }
-
-  if (items.length < 5) {
-    // Practice runs (config.ids) get a light top-up to 5; an empty or nearly empty history gets a fresh set of 10.
-    const target = Math.min(cap, config.ids ? 5 : 10);
-    const usedIds = new Set(items.map((q) => q.c.id));
-    const unseen = (id) => store.SKILLS.every((s) => !store.masteryEntry(s, id));
-    const rest = shuffle(regionIds.filter((id) => !usedIds.has(id)), rand);
-    const fill = [...rest.filter(unseen), ...rest.filter((id) => !unseen(id))];
-    for (let k = 0; items.length < target && k < fill.length; k++) add(fill[k], TOPUP_SKILLS[k % TOPUP_SKILLS.length]);
-  }
-  return spreadOut(shuffle(items.slice(0, cap), rand));
-}
-
-/** Avoid the same country twice in a row (review can ask one country under two skills). */
-function spreadOut(list) {
-  const a = list.slice();
-  for (let i = 1; i < a.length; i++) {
-    if (a[i].c.id !== a[i - 1].c.id) continue;
-    const j = a.findIndex((q, k) => k > i && q.c.id !== a[i - 1].c.id);
-    if (j > 0) [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
 }
 
 /* ------------------------------------------------------------------ text helpers */
@@ -261,7 +167,7 @@ function silhouette(c) {
     (s.dots || []).map(([x, y]) => svg('circle', { class: 'prompt-shape-dot', cx: x, cy: y, r: r.toFixed(1) })));
 }
 
-/** Shape quizzes wait for data/shapes.json; if it can't load, shape questions are skipped (or explained). */
+/** Shape quizzes wait for data/shapes.json; if it can't load, say so (with Try again). */
 function whenShapesReady(stage, ctx) {
   let destroyed = false;
   let game = null;
@@ -276,12 +182,6 @@ function whenShapesReady(stage, ctx) {
       game = engine.start(stage, ctx);
     }, () => {
       if (destroyed) return;
-      if (ctx.config.variant !== 'shape') {
-        // Daily Challenge / Smart Review still work without outlines: those questions use the other skills.
-        holder.remove();
-        game = engine.start(stage, { ...ctx, noShapes: true });
-        return;
-      }
       holder.replaceChildren(h('div.empty-state',
         h(`div.hud-icon.hue-${ctx.quiz.hue}`, icon(ctx.quiz.icon, { size: 22 })),
         h('h2', 'The country shapes could not load'),
@@ -305,12 +205,8 @@ const engine = {
   start(stage, ctx) {
     const { quiz, config, session } = ctx;
     const variant = config.variant || 'flag';
-    if (NEEDS_SHAPES.has(variant) && !SHAPES && !ctx.noShapes) return whenShapesReady(stage, ctx);
-    const isDaily = variant === 'mixed';
-    const rand = isDaily ? dailyRng('daily') : mulberry32(config.seed);
-    const questions = isDaily ? dailyQuestions(rand)
-      : variant === 'review' ? reviewQuestions(config, rand)
-      : standardQuestions(config, variant, rand);
+    if (NEEDS_SHAPES.has(variant) && !SHAPES) return whenShapesReady(stage, ctx);
+    const questions = standardQuestions(config, variant, mulberry32(config.seed));
 
     /* ---------- empty pool */
     if (!questions.length) {
@@ -329,7 +225,7 @@ const engine = {
     const total = questions.length;
     const results = new Array(total).fill(null);
     const usesMap = questions.some((q) => q.variant === 'mapid');
-    const mapRegion = isDaily ? 'world' : config.region;
+    const mapRegion = config.region;
     let index = -1;
     let phase = 'ask'; // 'ask' | 'reveal' | 'done'
     let score = 0;
@@ -355,7 +251,7 @@ const engine = {
     let map = null;
     if (usesMap) {
       map = new WorldMap(mapBox, { ...mapOptionsForRegion(mapRegion), interactive: false });
-      if (!isDaily && !config.ids && mapRegion !== 'world') map.setInPlay(countriesIn(mapRegion).map((c) => c.id));
+      if (!config.ids && mapRegion !== 'world') map.setInPlay(countriesIn(mapRegion).map((c) => c.id));
       map.focusRegion(mapRegion, { duration: 0 });
     }
     let mapFramed = false;

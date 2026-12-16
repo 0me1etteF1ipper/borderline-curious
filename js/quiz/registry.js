@@ -4,7 +4,7 @@
  * Fields:
  *   id        unique id (used in routes: #/play/<id>)
  *   engine    module in js/quizzes/<engine>.js
- *   variant   engine-specific sub-type (prompt engine: 'flag' | 'capital' | 'shape' | 'mapid' | 'mixed' | 'review')
+ *   variant   engine-specific sub-type (prompt engine: 'flag' | 'capital' | 'shape' | 'mapid')
  *   skill     mastery skill this quiz trains ('map' | 'flag' | 'capital' | 'shape' | null)
  *   modes     answer modes offered: 'type' | 'click' (there is no multiple choice: answers are always typed)
  *   regions   whether a region can be chosen
@@ -81,26 +81,15 @@ export const QUIZZES = [
   },
 ];
 
-/** Not shown in the main grid; launched from dedicated home cards / results. */
-export const SPECIAL_QUIZZES = [
-  {
-    id: 'daily', engine: 'prompt', variant: 'mixed', title: 'Daily Challenge', short: 'Daily',
-    tagline: 'Ten mixed questions, the same for everyone today.',
-    icon: 'calendar', hue: 'gold', skill: null, modes: ['type'], regions: false, lengths: null, timer: null,
-  },
-  {
-    id: 'review', engine: 'prompt', variant: 'review', title: 'Smart Review', short: 'Review',
-    tagline: 'Spaced-repetition practice on the countries you are due to revise or keep missing.',
-    icon: 'graduation-cap', hue: 'teal', skill: null, modes: ['type'], regions: true, lengths: null, timer: null,
-  },
-];
-
-/** Community-style list quizzes (catalogue in js/quiz/lists-catalog.js, browse page #/community). */
-SPECIAL_QUIZZES.push({
+/**
+ * Not shown in the main grid: the community-style list quizzes (catalogue in js/quiz/lists-catalog.js, browse page
+ * #/community). (The Daily Challenge and Smart Review were removed at the user's request, 2026-12-16.)
+ */
+export const SPECIAL_QUIZZES = [{
   id: 'list', engine: 'lists', title: 'Country Lists', short: 'Lists',
   tagline: 'Community favourites: landlocked countries, island nations, first letters, biggest countries and more.',
   icon: 'book-open', hue: 'violet', skill: null, modes: ['type'], regions: false, lengths: null, timer: null,
-});
+}];
 
 const ALL = [...QUIZZES, ...SPECIAL_QUIZZES];
 export const getQuiz = (id) => ALL.find((q) => q.id === id) || null;
