@@ -237,6 +237,7 @@ export class QuizSession {
       quizId: this.quiz.id, region: this.config.list ? `list:${this.config.list}` : this.config.region, mode: this.config.mode,
       score, total, timeMs, gaveUp, metric, maxCombo: this.maxCombo, daily: !!this.config.daily,
       full: fullRun(this.quiz.id, this.config), // the whole region: a perfect run finishes it (achievements)
+      count: this.config.count, title: this.config.title || null, // for "Jump back in" on home
     };
     const summary = store.recordQuiz(result);
     sfx.finish();

@@ -414,3 +414,89 @@
     display: none;
   }
 }
+
+/* --------------------------------------------------------------- jump back in (recent quizzes, one click to replay) */
+
+.home-recent {
+  display: grid;
+  gap: 10px;
+}
+.home-recent-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+.home-recent-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.home-recent-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 14px 10px 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.home-recent-tile:hover {
+  background: color-mix(in srgb, var(--text) 4%, var(--surface));
+  border-color: var(--border-2);
+}
+.home-recent-icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+}
+.home-recent-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.home-recent-text b,
+.home-recent-text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-recent-text b {
+  font-size: 14px;
+  font-weight: 500;
+}
+.home-recent-text span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.home-recent-go {
+  flex: none;
+  color: var(--accent);
+}
+@media (max-width: 1100px) {
+  .home-recent-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  /* phones: one swipeable row */
+  .home-recent-row {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    margin: 0 -14px; /* bleed to the screen edges (the phone page gutter is 14px) */
+    padding: 0 14px 4px;
+    scroll-padding: 0 14px;
+    scrollbar-width: none;
+  }
+  .home-recent-tile {
+    flex: 0 0 min(78%, 280px);
+    scroll-snap-align: start;
+    min-height: 56px;
+  }
+}

@@ -32,6 +32,7 @@ const fresh = () => ({
   activity: {}, // 'YYYY-MM-DD' → answers given that day
   bests: {}, // quizKey → { score, total, pct, timeMs, metric, at }
   cleared: {}, // '<quizId>|<region>' → time a whole region was finished with every answer right
+  recent: [], // the last quizzes played, newest first: { quizId, region, mode, count, title, score, total, at } ("Jump back in")
   plays: {}, // quizKey → count
   stats: { answered: 0, correct: 0, quizzes: 0, perfect: 0, bestCombo: 0, skills: {} },
   mastery: {}, // skill → { id → { b, s, c, w, t, d } }  (spaced-repetition schedule)
@@ -43,7 +44,9 @@ const fresh = () => ({
 });
 
 /** Everything that syncs to an account (not the device's settings or owner). */
-const SYNCED = ['createdAt', 'activity', 'bests', 'cleared', 'plays', 'stats', 'mastery', 'achievements', 'dailyChallenge', 'atlasSeen'];
+const SYNCED = ['createdAt', 'activity', 'bests', 'cleared', 'plays', 'stats', 'mastery', 'achievements', 'dailyChallenge', 'atlasSeen', 'recent'];
+const RECENT_MAX = 6;
+const recentKey = (x) => `${x.quizId}|${x.region}`;
 
 /* ------------------------------------------------------------------ persistence + events */
 
@@ -157,6 +160,9 @@ export function mergeProgress(remote) {
   state.achievements = earliestMap(state.achievements, r.achievements);
   state.atlasSeen = { ...r.atlasSeen, ...state.atlasSeen };
   state.dailyChallenge = { ...r.dailyChallenge, ...state.dailyChallenge };
+  const seenRecent = new Set();
+  state.recent = [...(state.recent || []), ...(r.recent || [])].sort((a, b) => (b.at || 0) - (a.at || 0))
+    .filter((x) => !seenRecent.has(recentKey(x)) && seenRecent.add(recentKey(x))).slice(0, RECENT_MAX);
   const st = state.stats;
   for (const k of ['answered', 'correct', 'quizzes', 'perfect', 'bestCombo']) st[k] = Math.max(st[k] || 0, r.stats[k] || 0);
   for (const [sk, v] of Object.entries(r.stats.skills || {})) {
@@ -292,6 +298,8 @@ export function recordQuiz(r) {
   }
   const clearKey = `${r.quizId}|${r.region}`;
   if (r.full && !r.gaveUp && r.total > 0 && r.score === r.total && !state.cleared[clearKey]) state.cleared[clearKey] = Date.now();
+  const entry = { quizId: r.quizId, region: r.region, mode: r.mode || null, count: r.count ?? null, title: r.title || null, score: r.score, total: r.total, at: Date.now() };
+  state.recent = [entry, ...(state.recent || []).filter((x) => recentKey(x) !== recentKey(entry))].slice(0, RECENT_MAX);
   save();
   const unlocked = checkAchievements(r);
   return { newBest: better && !!prev, firstTime: !prev, prev, unlocked };

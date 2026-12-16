@@ -7,7 +7,8 @@ import { h, fmtTime, pct } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import * as store from '../core/store.js';
 import { geo, REGIONS, regionOf, countriesIn, flagUrl, fmtPopulation } from '../core/data.js';
-import { QUIZZES, MODE_LABELS, isPlayable, FEATURES } from '../quiz/registry.js';
+import { QUIZZES, MODE_LABELS, isPlayable, FEATURES, getQuiz } from '../quiz/registry.js';
+import { getList } from '../quiz/lists-catalog.js';
 import { toast } from '../core/fx.js';
 import { navigate } from '../core/router.js';
 import { modal } from '../core/fx.js';
@@ -46,6 +47,12 @@ export function mountHome(root) {
         statTile('book-open', `${Object.keys(state.atlasSeen).length} / ${geo.countries.length}`, 'Explored in the Atlas'),
         statTile('target', acc == null ? '—' : `${acc}%`, 'Accuracy'))),
     h('div.hero-visual', mapBox, spotlight));
+
+  // ---------- jump back in: one click to replay the last quizzes (only once there are some)
+  const recent = recentTiles(state.recent || []);
+  const jumpBack = recent.length ? h('section.home-recent', { 'aria-labelledby': 'home-recent-h' },
+    h('h2.home-recent-title#home-recent-h', 'Jump back in'),
+    h('div.home-recent-row', recent)) : null;
 
   // ---------- community preview (below the quiz modes)
   const community = h('section.home-community', { 'aria-labelledby': 'home-community-h' },
@@ -115,6 +122,7 @@ export function mountHome(root) {
   root.replaceChildren(h('div.page.home',
     hero,
     installSlot,
+    jumpBack,
     h('section.quiz-section',
       h('div.section-head', h('div', h('h2', 'Quiz modes'), h('p.muted.small', 'Pick a region, then a challenge. Your best score for each region is saved.')), chips),
       grid),
@@ -156,6 +164,46 @@ export function mountHome(root) {
       map && map.destroy();
     },
   };
+}
+
+/** "Jump back in" tiles: up to 4 recent quizzes that can still be played, each a link that starts it again. */
+function recentTiles(recent) {
+  const tiles = [];
+  for (const r of recent) {
+    if (tiles.length >= 4) break;
+    const q = getQuiz(r.quizId);
+    if (!q || !isPlayable(q.id)) continue;
+    let href;
+    let title = q.title;
+    let where;
+    let hue = q.hue;
+    let ic = q.icon;
+    if (String(r.region).startsWith('list:custom:')) {
+      href = `#/quiz/${r.region.slice('list:custom:'.length)}`;
+      title = r.title || 'Your quiz';
+      where = 'Community quiz';
+    } else if (String(r.region).startsWith('list:')) {
+      const l = getList(r.region.slice(5));
+      if (!l) continue;
+      href = `#/play/list?list=${l.key}`;
+      title = l.title;
+      where = 'Community list';
+      hue = l.hue;
+      ic = l.icon;
+    } else {
+      const params = new URLSearchParams({ region: r.region });
+      if (r.mode) params.set('mode', r.mode);
+      if (q.lengths && r.count != null) params.set('n', String(r.count));
+      href = `#/play/${q.id}?${params}`;
+      where = q.regions ? regionOf(r.region).label : 'World';
+    }
+    const last = r.total ? `${r.score}/${r.total}` : '';
+    tiles.push(h('a.home-recent-tile', { href, 'aria-label': `Play ${title} again (${where}${last ? `, last time ${last}` : ''})` },
+      h(`span.hud-icon.home-recent-icon.hue-${hue}`, icon(ic, { size: 18 })),
+      h('span.home-recent-text', h('b', title), h('span', [where, last ? `last ${last}` : ''].filter(Boolean).join(' · '))),
+      h('span.home-recent-go', { 'aria-hidden': 'true' }, icon('play', { size: 14 }))));
+  }
+  return tiles;
 }
 
 function quizCard(q, region, i) {
