@@ -169,6 +169,29 @@ h4 {
 
 a {
   color: var(--info);
+  text-underline-offset: 0.18em;
+}
+
+/* Typography polish (Chrome's text-layout guidance): headings break into even lines instead of leaving one word
+   alone, paragraphs avoid a lonely last word. Both are ignored where unsupported. */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+.hero-sub {
+  text-wrap: balance; /* the home subtitle is a short list: even lines read better */
+}
+
+/* Quiet, thin scrollbars that follow the theme (lists, chats, the palette, the page). */
+html {
+  scrollbar-color: color-mix(in srgb, var(--text) 22%, transparent) transparent;
+}
+* {
+  scrollbar-width: thin;
 }
 
 img {
