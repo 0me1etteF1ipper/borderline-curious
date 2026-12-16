@@ -176,16 +176,16 @@ function quizCard(q, region, i) {
     });
     return card;
   }
+  // Calm cards (Linear's "don't compete for attention you haven't earned"): no tag chips, and a best score only
+  // once there is one for this region.
   const best = store.bestFor(q.id, region);
-  const plays = store.playsFor(q.id);
   const bestText = best
     ? best.metric ? `Best: ${best.metric.value} ${best.metric.label.toLowerCase()}` : `Best: ${best.score}/${best.total}${best.timeMs ? ' · ' + fmtTime(best.timeMs) : ''}`
-    : plays ? 'Not played in this region' : 'Not played yet';
-  const card = h(`article.quiz-card.hue-${q.hue}`, { tabIndex: 0, role: 'button', 'aria-label': `${q.title}: ${q.tagline}`, style: { animationDelay: `${i * 40}ms` } },
+    : '';
+  const card = h(`article.quiz-card.hue-${q.hue}`, { tabIndex: 0, role: 'button', 'aria-label': `${q.title}: ${q.tagline}${bestText ? `. ${bestText}` : ''}`, style: { animationDelay: `${i * 40}ms` } },
     h('div.qc-top', h('div.qc-icon', icon(q.icon, { size: 22 }))),
     h('h3.qc-title', q.title),
     h('p.qc-tagline', q.tagline),
-    h('div.qc-tags', (q.tags || []).map((t) => h('span.tag', t))),
     h('div.qc-foot', h('span.qc-best', bestText), h('span.qc-play', icon('play', { size: 14 }), 'Play')));
   const open = () => openSetup(q);
   card.addEventListener('click', open);

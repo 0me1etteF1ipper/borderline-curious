@@ -197,17 +197,11 @@
   font-size: 14px;
   color: var(--text-2);
 }
-.qc-tags {
-  display: flex;
-  gap: 6px;
-}
 .qc-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 4px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
+  margin-top: 6px;
 }
 .qc-best {
   font-size: 12px;
@@ -340,9 +334,6 @@
     grid-area: tagline;
     font-size: 14px;
     line-height: 1.4;
-  }
-  .qc-tags {
-    display: none;
   }
   .qc-foot {
     grid-area: foot;
