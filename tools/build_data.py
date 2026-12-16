@@ -191,6 +191,8 @@ CAPITALS = {
     "VNM": ("Hanoi", ["Hanoi", "Ha Noi"], "Ho Chi Minh City (Saigon) is the largest city."),
     "MLT": ("Valletta", ["Valletta", "Valetta"], None),
     "TLS": ("Dili", ["Dili"], None),
+    "GNQ": ("Ciudad de la Paz", ["Ciudad de la Paz", "La Paz", "Malabo"],
+            "It became the capital in January 2026 and is still being built; Malabo, on Bioko island, was the capital before."),
 }
 
 # Land borders the source data gets wrong (pairs are removed in both directions).
@@ -202,11 +204,38 @@ BORDER_DROP = {
 CURRENCY_FIX = {
     "FSM": [{"code": "USD", "name": "United States dollar", "symbol": "$"}],  # Micronesia uses the US dollar
 }
+# Currencies the source data has out of date (these replace the source's list).
+CURRENCY_SET = {
+    "BGR": [{"code": "EUR", "name": "Euro", "symbol": "€"}],  # Bulgaria adopted the euro on 1 January 2026
+    "SLE": [{"code": "SLE", "name": "Sierra Leonean leone", "symbol": "Le"}],  # redenominated in 2022 (SLL → SLE)
+    "ZWE": [{"code": "ZWG", "name": "Zimbabwe Gold (ZiG)", "symbol": "ZiG"},  # introduced April 2024
+            {"code": "USD", "name": "United States dollar", "symbol": "$"}],
+}
+# Official (national) languages the source data gets wrong or has out of date (these replace its list).
+LANGUAGE_SET = {
+    "AUT": ["German"],                      # not "Austro-Bavarian German"
+    "CHE": ["German", "French", "Italian", "Romansh"],  # Standard German, not "Swiss German"
+    "IND": ["Hindi", "English"],            # Tamil is official in Tamil Nadu, not nationally
+    "CZE": ["Czech"],                       # Slovak is understood but not official
+    "MDA": ["Romanian"],                    # the constitution says Romanian since 2023
+    "AZE": ["Azerbaijani"], "UZB": ["Uzbek"], "TKM": ["Turkmen"], "TJK": ["Tajik"],  # Russian is not official
+    "AFG": ["Dari", "Pashto"],
+    "ARG": ["Spanish"],                     # Guaraní is official only in Corrientes province
+    "IRQ": ["Arabic", "Kurdish"],           # the two official languages in the constitution
+    "ISR": ["Hebrew"],                      # since 2018 Arabic has a "special status"
+    "BLZ": ["English"], "JAM": ["English"],  # Creole / Patois are widely spoken, not official
+}
+
+# Official names the source data has out of date.
+OFFICIAL_NAME = {
+    "AFG": "Islamic Emirate of Afghanistan",  # the name used since 2021 (matches the flag in assets/flags/af.svg)
+}
 
 # Capitals whose coordinates Natural Earth lacks or names differently.
 CAPITAL_COORDS = {
     "AND": [42.507, 1.522], "BDI": [-3.427, 29.925], "DNK": [55.676, 12.568],
     "NRU": [-0.547, 166.921], "PLW": [7.500, 134.624],
+    "GNQ": [1.592, 10.822],  # Ciudad de la Paz (Wikidata Q1140136)
 }
 
 TERRITORY_SOVEREIGN = {
@@ -363,15 +392,15 @@ def cmd_build(raw, root):
         cont = c["region"]
         if cont == "Americas":
             cont = "South America" if c["subregion"] == "South America" else "North America"
-        langs = list((c.get("languages") or {}).values())
+        langs = LANGUAGE_SET.get(cid) or list((c.get("languages") or {}).values())
         curr = [{"code": k, "name": v.get("name"), "symbol": v.get("symbol")} for k, v in (c.get("currencies") or {}).items()]
-        curr = curr or CURRENCY_FIX.get(cid, [])
+        curr = CURRENCY_SET.get(cid) or curr or CURRENCY_FIX.get(cid, [])
         dem = ((c.get("demonyms") or {}).get("eng") or {}).get("m")
         rec = {
             "id": cid,
             "iso2": c["cca2"],
             "name": name,
-            "official": c["name"]["official"],
+            "official": OFFICIAL_NAME.get(cid, c["name"]["official"]),
             "aliases": alias_out,
             "capital": cap,
             "capitals": accepted,
